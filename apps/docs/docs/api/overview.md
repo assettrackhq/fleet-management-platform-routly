@@ -48,7 +48,7 @@ A missing or invalid credential returns `401` with error code `UNAUTHORIZED`. Se
 
 ## Versioning and stability
 
-The contract version is `0.1.0` and every product route carries the `/v1` prefix. The specification and the SDK types are generated from the route schemas and committed, and CI fails when they drift. Regenerate both with `pnpm contract` after changing a route, as described in [The OpenAPI contract](./contract.md).
+The contract version is `0.2.0` and every product route carries the `/v1` prefix. The specification and the SDK types are generated from the route schemas and committed, and CI fails when they drift. Regenerate both with `pnpm contract` after changing a route, as described in [The OpenAPI contract](./contract.md).
 
 ## Where to go next
 

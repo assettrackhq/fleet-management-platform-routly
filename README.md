@@ -324,9 +324,9 @@ deliberately not in the archive.
 
 ## Releases
 
-The current release is **[v0.1.0](https://github.com/assettrackhq/fleet-management-platform-routly/releases/tag/v0.1.0)**.
+The current release is **[v0.2.0](https://github.com/assettrackhq/fleet-management-platform-routly/releases/tag/v0.2.0)**.
 Every package in the workspace carries one version and they go out together, so a
-release is one tag — `git checkout v0.1.0` for that state, `main` for the newest.
+release is one tag — `git checkout v0.2.0` for that state, `main` for the newest.
 [CHANGELOG.md](./CHANGELOG.md) says what changed and calls out anything a running
 install has to do about it.
 

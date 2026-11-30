@@ -59,7 +59,7 @@ Self-hosting the platform for your own fleet triggers nothing under the AGPL. Re
 
 ## Versions and support
 
-The current release is `v0.1.0`. Every package in the workspace carries one version and they go out together, so a release is one tag. Before `1.0.0` a minor version may change an interface; anything a running install must act on is called out under **Changed** in the changelog. Read the full history in `CHANGELOG.md` on GitHub, and report vulnerabilities as `.github/SECURITY.md` says, not through the issue tracker.
+The current release is `v0.2.0`. Every package in the workspace carries one version and they go out together, so a release is one tag. Before `1.0.0` a minor version may change an interface; anything a running install must act on is called out under **Changed** in the changelog. Read the full history in `CHANGELOG.md` on GitHub, and report vulnerabilities as `.github/SECURITY.md` says, not through the issue tracker.
 
 ## Source files
 

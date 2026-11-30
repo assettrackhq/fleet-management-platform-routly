@@ -71,7 +71,7 @@ export async function registerAppRoutes(fastify: FastifyInstance): Promise<void>
     async () => {
       return {
         name: 'Routly API',
-        version: '0.1.0',
+        version: '0.2.0',
         docs: '/docs',
       };
     }

@@ -1,6 +1,6 @@
 {
   "name": "@routly/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Typed client for the Routly fleet management API, generated from its OpenAPI document.",
   "license": "Apache-2.0",

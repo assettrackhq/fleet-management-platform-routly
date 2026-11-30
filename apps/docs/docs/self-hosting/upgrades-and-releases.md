@@ -35,10 +35,10 @@ Every tag publishes `ghcr.io/assettrackhq/fleet-management-platform-routly-backe
 
 ```bash
 docker buildx imagetools inspect \
-  ghcr.io/assettrackhq/fleet-management-platform-routly-backend:v0.1.0
+  ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0
 
 gh attestation verify \
-  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:v0.1.0 \
+  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0 \
   --repo assettrackhq/fleet-management-platform-routly
 ```
 

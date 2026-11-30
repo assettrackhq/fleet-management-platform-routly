@@ -1,6 +1,6 @@
 {
   "name": "@routly/mocks",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Seeded demo fleet and MSW handlers, shared by the web demo, the mobile demo and the tests",

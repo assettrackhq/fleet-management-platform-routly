@@ -28,7 +28,7 @@ Send an \`Idempotency-Key\` header (any unique string) on POST requests you may 
 const openapiInfo = {
   title: 'Routly API',
   description: DESCRIPTION,
-  version: '0.1.0',
+  version: '0.2.0',
 };
 
 const securitySchemes = {

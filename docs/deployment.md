@@ -16,7 +16,7 @@ Two ways to run it, and they differ only in where the images come from:
 # The published images, built on every tag for linux/amd64 and linux/arm64,
 # with an SBOM and build provenance attached.
 GHCR_REPO=assettrackhq/fleet-management-platform-routly
-TAG=0.1.0    # the image tag has no leading v; or latest
+TAG=0.2.0    # the image tag has no leading v; or latest
 ```
 
 For a local development stack, see [README.md](./README.md).
@@ -110,10 +110,10 @@ commit produced it without trusting the tag:
 
 ```bash
 docker buildx imagetools inspect \
-  ghcr.io/assettrackhq/fleet-management-platform-routly-backend:v0.1.0
+  ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0
 
 gh attestation verify \
-  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:v0.1.0 \
+  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0 \
   --repo assettrackhq/fleet-management-platform-routly
 ```
 

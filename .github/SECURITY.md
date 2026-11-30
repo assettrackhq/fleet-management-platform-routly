@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Routly is pre-1.0 (`0.1.0`). There are no maintained release branches yet: fixes
+Routly is pre-1.0 (`0.2.0`). There are no maintained release branches yet: fixes
 land on `main`, and that is the only version receiving security patches. Run the
 latest tag or `main`.
 
@@ -93,7 +93,7 @@ installs beside it.
 
 The remaining advisories were closed by upgrading (`nodemailer` to 9.1.1) or by a
 `pnpm.overrides` pin on a transitive dependency (`js-yaml`, `mysql2`). Re-run `pnpm audit`
-yourself — this section is accurate as of v0.1.0 and will drift.
+yourself — this section is accurate as of v0.2.0 and will drift.
 
 ### What watches this going forward
 

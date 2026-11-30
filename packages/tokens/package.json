@@ -1,6 +1,6 @@
 {
   "name": "@routly/tokens",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "The palette, in one file, for every surface that renders the product",

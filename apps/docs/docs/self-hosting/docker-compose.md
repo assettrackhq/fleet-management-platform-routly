@@ -41,7 +41,7 @@ Three images per release: `backend`, `frontend`, `nginx`, each for `linux/amd64`
 
 ```bash
 gh attestation verify \
-  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:v0.1.0 \
+  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0 \
   --repo assettrackhq/fleet-management-platform-routly
 ```
 

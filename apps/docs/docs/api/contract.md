@@ -8,7 +8,7 @@ sidebar_position: 5
 
 ## Where it comes from
 
-The Zod schemas on the routes are the single source. `@fastify/swagger` assembles them into the document, and `documentRequest` adds request bodies and queries. Nothing is hand-written, so the contract cannot describe a field the server does not have. Responses are declared per route with `responseSchemas` and verified at runtime, which is also what gives the generated SDK its types. The committed file at the repository root is `packages/sdk/openapi.json` (OpenAPI `3.0.3`, version `0.1.0`).
+The Zod schemas on the routes are the single source. `@fastify/swagger` assembles them into the document, and `documentRequest` adds request bodies and queries. Nothing is hand-written, so the contract cannot describe a field the server does not have. Responses are declared per route with `responseSchemas` and verified at runtime, which is also what gives the generated SDK its types. The committed file at the repository root is `packages/sdk/openapi.json` (OpenAPI `3.0.3`, version `0.2.0`).
 
 ## Workflow
 

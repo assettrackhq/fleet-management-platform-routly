@@ -12,6 +12,12 @@ response is called out under **Changed** with what to do about it.
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-11-30
+
+The first release from the public repository. The repository was published as a
+fresh snapshot, so the history before this release is not part of it, and the issue
+and pull-request numbers below refer to that earlier, private history.
+
 ### Added
 
 - **Customer onboarding, through the distribution chain.** An integrator holds the
@@ -174,6 +180,13 @@ response is called out under **Changed** with what to do about it.
   upstream fix could not close here — 0.5.0 is ESM-only and `query-string@7`, which
   reaches it through `expo-router`, is CommonJS. [SECURITY.md](./.github/SECURITY.md) records
   what was compared before the substitution.
+- Every advisory `pnpm audit --audit-level low` reported is closed: `fastify`,
+  `nodemailer`, `vite` and `zod` were upgraded, and vulnerable transitive packages
+  (`body-parser`, `effect`, `fast-uri`, `follow-redirects`, `glob`, `ip-address`,
+  `joi`, `minimatch`, `node-forge`, `qs`, `serialize-javascript`, `seroval`,
+  `undici`, zod 4) are pinned to their first fixed release with `pnpm.overrides`.
+  Two advisories with no usable fix — `braces`, and the zod 3 that `@expo/cli` 57
+  still needs — are ignored by ID, and [SECURITY.md](./.github/SECURITY.md) says why.
 
 ## [0.1.0] — 2026-09-22
 
@@ -216,5 +229,5 @@ interfaces are not promised yet.
 - The metrics endpoint requires `METRICS_TOKEN` and is refused at the proxy.
 - Provider webhooks authenticate with a shared secret compared in constant time.
 
-[Unreleased]: https://github.com/assettrackhq/fleet-management-platform-routly/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/assettrackhq/fleet-management-platform-routly/releases/tag/v0.1.0
+[Unreleased]: https://github.com/assettrackhq/fleet-management-platform-routly/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/assettrackhq/fleet-management-platform-routly/releases/tag/v0.2.0
