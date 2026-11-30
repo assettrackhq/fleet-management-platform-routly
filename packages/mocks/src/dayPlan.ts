@@ -152,11 +152,16 @@ function cutAt(spans: PlannedSpan[], endAt: number, status: string): PlannedSpan
     return kept;
   }
   const lead = (wanted === 'trip' ? 14 : wanted === 'idle' ? 4 : 9) * MIN_MS;
-  const begin = last ? Math.max(last.begin + MIN_MS, endAt - lead) : endAt - lead;
-  if (last) shorten(last, begin);
-  const place = [...timeline].reverse().find((span) => span.to)?.to;
+  // A last span that began under a minute before the cut has no room to keep
+  // its minute: shortened, it would end after `endAt`, a closed trip in the
+  // future. The open span takes its place instead.
+  const replaced = last !== undefined && last.begin + MIN_MS > endAt ? last : undefined;
+  const begin =
+    replaced?.begin ?? (last ? Math.max(last.begin + MIN_MS, endAt - lead) : endAt - lead);
+  if (last && !replaced) shorten(last, begin);
+  const place = [...timeline].reverse().find((span) => span !== replaced && span.to)?.to;
   return [
-    ...kept.filter((span) => span.type !== 'speeding' || span.begin < begin),
+    ...kept.filter((span) => span !== replaced && (span.type !== 'speeding' || span.begin < begin)),
     { type: wanted, begin, end: null, from: place },
   ];
 }
