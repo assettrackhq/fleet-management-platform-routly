@@ -24,4 +24,7 @@ regexes = [
   '''change_me[_a-z]*''',
   '''your[_-][a-z0-9_]+''',
   '''generate_with_openssl[_a-z0-9]*''',
+  # A shell variable reference such as `${CLICKHOUSE_PASSWORD:-}` names a
+  # credential, it does not contain one (curl --user in the backup scripts).
+  '''^"?\$\{[A-Z_]+(:-[^}]*)?\}:\$\{[A-Z_]+(:-[^}]*)?\}"?$''',
 ]
