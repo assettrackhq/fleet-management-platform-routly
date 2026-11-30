@@ -69,18 +69,22 @@ recorded here because they shape how the tree is installed.
   `auto-install-peers=false`. The Expo tree is back now that there is a mobile app to need
   it, and `image-size` is not: Expo 57 no longer reaches it.
 
-- **`node-forge` — RSA PKCS#1 v1.5 signature verification
-  ([GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv)) and `braces` —
-  stack exhaustion on a crafted pattern
-  ([GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)), both high.**
-  Every published version of either is affected; 1.4.0 and 3.0.3 are the latest, and
-  there is no fork worth trusting more. Both are build tooling for the mobile app:
-  `node-forge` is how `@expo/cli` signs update manifests and mints a dev-server
-  certificate, and `braces` is `micromatch` expanding the globs Metro's file map is
-  configured with. Neither is in the API's runtime, and neither reads input from a user
-  of the product — the patterns and the keys are the developer's own. They are listed in
-  `pnpm.auditConfig.ignoreGhsas` by advisory ID rather than by package, so a new
-  advisory against either still fails the build. Delete the entry when a fix ships.
+- **`braces` — stack exhaustion on a crafted pattern
+  ([GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)), high.**
+  Every published version is affected; 3.0.3 is the latest, and there is no fork worth
+  trusting more. It is `micromatch` expanding the globs Metro's file map is configured
+  with: build tooling for the mobile app, outside the API's runtime, reading only the
+  developer's own patterns. (`node-forge`, ignored here for GHSA-86w9-cpqp-85rv until
+  1.4.1 shipped the fix, is now pinned by an override instead.)
+- **`zod` 3 — memory exhaustion on oversized constrained collections
+  ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)), high.**
+  The fix is 4.6.6 and every zod 4 in the tree is pinned to it by an override. The one
+  zod 3 left is `@expo/cli` 57, which validates the developer's own app config with the
+  zod 3 API, so forcing it onto 4 would break the CLI. Expo 58 drops it.
+
+Advisories that cannot be fixed are listed in `pnpm.auditConfig.ignoreGhsas` by advisory
+ID rather than by package, so a new advisory against the same package still fails the
+build. Delete an entry when its fix ships.
 
 `@better-auth/expo` is a backend dependency on purpose: it is the server half of the Expo
 client plugin, so a mobile app can authenticate against this API. The backend imports that

@@ -50,7 +50,7 @@
     "react-i18next": "^17.0.15",
     "recharts": "^3.10.1",
     "sonner": "^2.0.8",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@routly/config": "workspace:*",
@@ -76,7 +76,7 @@
     "postcss-load-config": "^6.0.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
-    "vite": "^8.3.2",
+    "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.3"
   },
