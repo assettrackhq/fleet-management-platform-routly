@@ -48,7 +48,7 @@ The package ships from `dist` (`tsup` build). Two contract tests pin the fixture
 
 ## Deploying the demo
 
-The demo is published by hand: `pnpm deploy:demo` in `apps/frontend/` builds the workspace packages, builds with `--mode demo` and publishes to Cloudflare Pages with wrangler. It needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. No workflow rebuilds it, so publish after a frontend change you want shown.
+The demo is published by hand: `pnpm deploy:demo` in `apps/frontend/` builds the workspace packages, builds with `--mode demo` and publishes to Cloudflare Pages with wrangler. Wrangler has to be signed in to the Cloudflare account that owns the `routly-demo` project, with `wrangler login` or with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. No workflow rebuilds it, so publish after a frontend change you want shown.
 
 The README tour recording comes from the same bundle:
 
