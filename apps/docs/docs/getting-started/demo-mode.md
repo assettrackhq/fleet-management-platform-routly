@@ -48,7 +48,7 @@ The package ships from `dist` (`tsup` build). Two contract tests pin the fixture
 
 ## Deploying the demo
 
-Pushing to `main` with changes under `apps/frontend/`, `packages/shared`, `packages/mocks`, `packages/tokens`, `packages/ui` or `pnpm-lock.yaml` triggers the Demo workflow (`.github/workflows/demo.yml`), which builds with `--mode demo` and publishes to Cloudflare Pages with wrangler. Other paths do not rebuild it. The same publish from a laptop is `pnpm deploy:demo` in `apps/frontend/`.
+The demo is published by hand: `pnpm deploy:demo` in `apps/frontend/` builds the workspace packages, builds with `--mode demo` and publishes to Cloudflare Pages with wrangler. It needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. No workflow rebuilds it, so publish after a frontend change you want shown.
 
 The README tour recording comes from the same bundle:
 
@@ -76,7 +76,6 @@ It records `docs/assets/demo.webp` with Playwright against the demo build and ne
 - `apps/mobile/.env.example`
 - `apps/mobile/src/mocks/boot.ts`
 - `apps/mobile/scripts/check-demo-bundle.sh`
-- `.github/workflows/demo.yml`
 - `scripts/record-demo.mjs`
 
 ## Related

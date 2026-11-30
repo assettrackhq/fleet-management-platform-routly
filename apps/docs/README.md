@@ -54,7 +54,7 @@ the build, locally and in CI.
 
 The site is plain static files in `build/`. `url` in `docusaurus.config.ts` is
 `https://docs.routly.app`; change it with the host. The publish path is a
-`docs.yml` workflow (Cloudflare Pages, same credentials pattern as `demo.yml`,
+`docs.yml` workflow (Cloudflare Pages, the credentials `pnpm deploy:demo` uses,
 skipped with a notice when the secrets are absent), which is not in the
 repository yet.
 

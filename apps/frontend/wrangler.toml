@@ -5,11 +5,8 @@
 # on the MSW mock layer and blanks `VITE_API_URL`, so every request is answered
 # from seeded fixtures in the browser and nothing reaches a backend.
 #
-# It is published by .github/workflows/demo.yml on every push to main that
-# touches the frontend or a package it imports. It used to be deployed by hand,
-# which is why it sat twelve frontend commits behind main: nothing rebuilt it
-# when the app changed, and a demo nobody rebuilds is a demo that shows the
-# product as it was.
+# It is published by hand with `pnpm deploy:demo` from this directory; no
+# workflow rebuilds it, so publish after a frontend change you want shown.
 #
 # The workflow needs two repository secrets, CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID, and the token needs `Cloudflare Pages: Edit` on the

@@ -18,7 +18,6 @@ Eight workflows live in `.github/workflows/`. All runners are pinned to `ubuntu-
 | `release.yml` | Tag `v*.*.*` or manual dispatch | Verify, images, GitHub release | Version/changelog mismatch, or image build and push failed | `pnpm version:set`, tag, re-run |
 | `infra.yml` | Manual only | Image builds; backup and restore drill | An image no longer builds or a backup no longer restores | `gh workflow run infra.yml` |
 | `e2e.yml` | Manual only; a release gate | Forms save on a production build | A form no longer saves once the React Compiler has run | `pnpm --filter @routly/frontend e2e` |
-| `demo.yml` | Push to `main` touching apps/frontend/demo paths, or manual | Type-check, test, build, fingerprint, publish | Demo bundle stale or Cloudflare publish failed | `pnpm --filter @routly/frontend build:demo` |
 | `deploy-admin.yml` | Push to `main` touching apps/admin/console paths, or manual | Type-check, test, build, fingerprint, publish | Console bundle stale or deploy over SSH failed | `pnpm --filter @routly/admin build` |
 
 ## CI in detail
@@ -43,7 +42,6 @@ Updates are made by hand, in a pull request gated by CI like any other change; n
 - `.github/workflows/release.yml`
 - `.github/workflows/infra.yml`
 - `.github/workflows/e2e.yml`
-- `.github/workflows/demo.yml`
 - `.github/workflows/deploy-admin.yml`
 - `.github/CODEOWNERS`
 
