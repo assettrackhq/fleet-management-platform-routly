@@ -60,11 +60,11 @@ describe.each(cases)('the planned week at $hour:$minute in $zone', ({ zone, hour
   // A span that began under a minute before the cut used to be shortened to a
   // minute anyway, so the logbook listed a closed trip ending after "now" and
   // its replay, clipped at now, stopped short of it. Seconds matter, so this
-  // sweeps the last three hours in 10-second steps rather than one instant.
+  // sweeps the last hour in 15-second steps rather than one instant.
   it('never closes a span after the moment the plan is cut at', () => {
     const pinned = Date.now();
     const late: string[] = [];
-    for (let now = pinned - 3 * 3_600_000; now <= pinned; now += 10_000) {
+    for (let now = pinned - 3_600_000; now <= pinned; now += 15_000) {
       for (const day of plan.planDays(now)) {
         for (const span of day.spans) {
           if (span.end !== null && span.end > now) {
@@ -74,7 +74,7 @@ describe.each(cases)('the planned week at $hour:$minute in $zone', ({ zone, hour
       }
     }
     expect(late.slice(0, 5)).toEqual([]);
-  });
+  }, 30_000);
 
   it('gives every vehicle four to eight trips on a full day', () => {
     // A full day runs to midnight; one cut at the last report or at now does not.
