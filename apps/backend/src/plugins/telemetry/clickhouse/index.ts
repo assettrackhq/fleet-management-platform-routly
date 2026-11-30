@@ -30,6 +30,11 @@ async function insertRows(client: ClickHouseClient, rows: Record<string, unknown
     values: rows,
     format: 'JSONEachRow',
     clickhouse_settings: {
+      // Synchronous, unlike the client default. ClickHouse 24.8 (the image every
+      // compose file runs) refuses async inserts together with view
+      // deduplication, so every telemetry batch failed. Batching is the stream
+      // worker's job here; the async buffer had nothing to coalesce.
+      async_insert: 0,
       insert_deduplication_token: token,
       // Without this a retried batch is dropped from `telemetry` but still
       // reaches the views, and the hourly rollup counts it twice.

@@ -147,6 +147,16 @@ and pull-request numbers below refer to that earlier, private history.
 
 ### Fixed
 
+- Telemetry did not reach ClickHouse 24.8, the version every compose file runs.
+  The insert asked for deduplication in the dependent views (so a redelivered batch
+  is not counted twice in the hourly rollup), and the client sends every insert as
+  an async insert. 24.8 refuses that combination outright: "Deduplication in
+  dependent materialized view cannot work together with async inserts". Telemetry
+  inserts are synchronous now. They come in batches already, and the duplicate is
+  still dropped from `telemetry` and `telemetry_hourly` alike. CI also applies the
+  ClickHouse schema before the integration suite. It never did, so the suites that
+  read ClickHouse for real had never passed there.
+
 - A rate-limited request answered `500 An unexpected error occurred`.
   `@fastify/rate-limit` builds its own RFC 7807 document and throws the plain
   object, which carries `status` and no `statusCode`; the error handler's fallback
