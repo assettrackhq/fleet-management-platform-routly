@@ -124,7 +124,7 @@ COPY --from=builder --chown=fastify:nodejs /app/scripts ./scripts
 COPY --from=builder --chown=fastify:nodejs /app/docker/clickhouse ./docker/clickhouse
 
 # Applies the schema before the server starts; see the script for the switch.
-COPY --chown=fastify:nodejs --chmod=755 docker-entrypoint.sh ./docker-entrypoint.sh
+COPY --chown=fastify:nodejs --chmod=755 apps/backend/docker-entrypoint.sh ./docker-entrypoint.sh
 
 USER fastify
 
