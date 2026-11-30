@@ -1,0 +1,70 @@
+name: DCO
+
+# CONTRIBUTING asks every commit for a `Signed-off-by` line, because the project
+# is dual-licensed and the relicensing grant rests on each contributor having
+# certified the DCO. Nothing checked it, so the requirement was a sentence in a
+# document. This is the check.
+#
+# Pull requests only. Commits already on `main` predate this and are not
+# rewritten, and a maintainer pushing straight to `main` is not making the
+# grant to anybody.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dco-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  signoff:
+    name: Every commit is signed off
+    # Everybody, maintainers included. The relicensing grant the dual licence
+    # rests on is only as good as the commits that carry it, and a maintainer
+    # skip meant code could reach `main` with no sign-off at all. Bots are the
+    # one exception, below: they cannot certify anything about origin.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The range is base..head, so both ends have to be in the clone.
+          fetch-depth: 0
+
+      - name: Check the sign-offs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          failed=0
+          # --no-merges: a merge commit is not a contribution to certify.
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            name=$(git show -s --format='%an' "$sha")
+            email=$(git show -s --format='%ae' "$sha")
+            subject=$(git show -s --format='%h %s' "$sha")
+
+            # Dependabot and friends open pull requests too, and a bot cannot
+            # certify anything about origin.
+            case "$name" in
+              *'[bot]') echo "skipped (bot): $subject"; continue ;;
+            esac
+
+            # The sign-off has to name the author. A line signing off as
+            # somebody else certifies nothing about the person who wrote it.
+            if git show -s --format='%B' "$sha" | grep -qiF "Signed-off-by: $name <$email>"; then
+              echo "ok: $subject"
+            else
+              echo "::error::$subject is missing 'Signed-off-by: $name <$email>'"
+              failed=1
+            fi
+          done
+
+          if [ "$failed" -ne 0 ]; then
+            echo
+            echo "Add the line with 'git commit -s'. To fix commits already pushed:"
+            echo "  git rebase --signoff ${BASE}..HEAD && git push --force-with-lease"
+            echo "See .github/CONTRIBUTING.md#1-sign-off-your-commits-dco."
+          fi
+          exit "$failed"

@@ -1,0 +1,169 @@
+name: Security
+
+on:
+  # Work lands directly on main many times a day and pull requests are rare, so
+  # a gate that only fires on a PR is a gate that never fires. This one runs on
+  # the push to main as well, and scans only the commits that arrived in it —
+  # main only, because a push to a PR branch already runs it as the PR.
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly, not nightly: the scheduled run is for advisories published against
+  # a tree nobody touched, and every push already runs the audit.
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      full_history:
+        description: 'Scan the entire history instead of the recent window'
+        type: boolean
+        default: false
+
+# A secret scan on a superseded commit tells you nothing you will act on, so
+# the newest push wins.
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned rather than `latest`: a scanner that silently changes its rule set
+  # between runs turns a green check into a coin toss.
+  GITLEAKS_VERSION: '8.30.1'
+
+jobs:
+  gitleaks:
+    name: Secret scan (gitleaks)
+    # Pinned for the reason set out in ci.yml: `ubuntu-latest` migrates to
+    # Ubuntu 26 on 19 October 2026 and would move under us.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # gitleaks/gitleaks-action@v2 refuses to run for an organization without a
+      # paid GITLEAKS_LICENSE — "[assettrackhq] is an organization. License key
+      # is required." — which is what failed this job every day. The scanner
+      # itself is MIT and has no such condition; only the Action wrapper does.
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz gitleaks
+          ./gitleaks version
+
+      # What gets scanned depends on why we are here.
+      #
+      # A push or a pull request is scanned over its own commits only. That is
+      # the gate that matters: it fails when somebody adds a secret, and it does
+      # not re-litigate the past on every commit.
+      #
+      # The weekly run covers the week, so anything that landed while a run was
+      # cancelled or skipped still gets seen.
+      #
+      # A full-history scan is available on demand. It passes today — 28 commits,
+      # no findings — so this is a range for cost rather than to keep a known
+      # failure out of sight. The Flespi token this comment used to point at is
+      # not in the history and .gitleaksignore never held it; that file exists
+      # now and records one synthetic test token, with the reason beside it.
+      - name: Choose the commit range
+        id: range
+        run: |
+          case "${{ github.event_name }}" in
+            pull_request)
+              echo "opts=--log-opts=${{ github.event.pull_request.base.sha }}..${{ github.sha }}" >> "$GITHUB_OUTPUT"
+              ;;
+            push)
+              before="${{ github.event.before }}"
+              # All-zero on the first push of a new branch, and a force-push can
+              # leave a sha that is no longer reachable. Either way there is no
+              # usable range, so fall back to the single pushed commit.
+              if [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before^{commit}" 2>/dev/null; then
+                echo "opts=--log-opts=-1 ${{ github.sha }}" >> "$GITHUB_OUTPUT"
+              else
+                echo "opts=--log-opts=$before..${{ github.sha }}" >> "$GITHUB_OUTPUT"
+              fi
+              ;;
+            *)
+              if [ "${{ inputs.full_history }}" = "true" ]; then
+                echo "opts=" >> "$GITHUB_OUTPUT"
+              else
+                echo "opts=--log-opts=--since=7.days.ago" >> "$GITHUB_OUTPUT"
+              fi
+              ;;
+          esac
+
+      # RANGE_OPTS goes through the environment and stays quoted. Interpolating
+      # it straight into the command line let the shell split it: the new-branch
+      # fallback is `--log-opts=-1 <sha>`, and unquoted that reaches gitleaks as
+      # two words, so it saw a second positional argument and died with
+      # "accepts at most 1 arg(s), received 2". Quoted, the whole thing is one
+      # `--log-opts=<value>` argument, which is what was meant.
+      - name: Run gitleaks
+        env:
+          RANGE_OPTS: ${{ steps.range.outputs.opts }}
+        run: |
+          ./gitleaks git . \
+            --config .gitleaks.toml \
+            --redact \
+            --no-banner \
+            --exit-code 1 \
+            ${RANGE_OPTS:+"$RANGE_OPTS"}
+
+  # `actions/dependency-review-action` was here and could never have passed: it
+  # calls the dependency review API, which on a private repository requires
+  # GitHub Advanced Security. This one has none — the API answers 403
+  # "Forbidden" — so the job was a guaranteed red on any pull request. If
+  # Advanced Security is ever bought, restore it from git history.
+  #
+  # What watches dependencies instead is below. Dependabot alerts are off on
+  # this repository and its version updates were removed, so without this job
+  # nothing would notice a new advisory at all.
+  audit:
+    name: Dependency audit (advisories and licences)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # --ignore-scripts: an audit reads the lockfile, it does not need any
+      # package's install hooks to run first.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # Fails on anything at all, because the tree is at zero: every advisory
+      # here was either upgraded away or pinned through pnpm.overrides, and the
+      # two with no fixed release anywhere are ignored by advisory ID in
+      # pnpm.auditConfig and documented in .github/SECURITY.md. A threshold above
+      # `low` would let the tree drift back to where it started. Raise it here
+      # if that ever becomes noise — one word, in one place.
+      - name: pnpm audit
+        run: pnpm audit --audit-level low
+
+      # The tree was surveyed by hand once and every licence in it was
+      # permissive. A survey is a photograph; this is the gate. It matters more
+      # here than on a typical application because the repository makes two
+      # different promises — AGPL-3.0 for the product, Apache-2.0 for the two
+      # extracted packages — and a copyleft dependency breaks the second one
+      # silently.
+      #
+      # The self-test runs first: the check reads SPDX expressions, and a
+      # reader that wrongly allows everything produces the same green tick as a
+      # clean tree.
+      # Not `needs the audit to pass`: an advisory and a bad licence are separate
+      # answers, and a red audit was hiding whether the licences were even read.
+      - name: Licence check
+        if: '!cancelled()'
+        run: |
+          node scripts/check-licenses.mjs --self-test
+          node scripts/check-licenses.mjs

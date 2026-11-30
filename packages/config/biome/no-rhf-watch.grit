@@ -1,0 +1,19 @@
+// react-hook-form's `watch('field')` hands back a value from a function whose
+// identity never changes, so the React Compiler caches the call on `watch`
+// alone and the read never updates: the Display tab's colour preview stayed
+// grey whatever colour was picked (#233). `useWatch({ control, name })` is a
+// subscription of the component's own and redraws it. `watch(callback)` is a
+// subscription too and stays allowed.
+
+language js
+
+or {
+  `watch($args)`,
+  `$_.watch($args)`
+} as $hit where {
+  not $args <: contains or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  },
+  register_diagnostic(span=$hit, message="react-hook-form's watch('field') goes stale under the React Compiler. Read the field with useWatch({ control, name }).", severity="error")
+}

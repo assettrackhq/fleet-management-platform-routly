@@ -1,0 +1,27 @@
+# Routly gitleaks configuration
+# Run locally:   gitleaks detect --no-banner            (scans git history)
+#                gitleaks protect --staged --no-banner   (scans staged changes; used by the pre-commit hook)
+# Docs: https://github.com/gitleaks/gitleaks
+
+title = "Routly"
+
+[extend]
+# Start from gitleaks' built-in rule set (AWS, GitHub, generic API keys, JWTs, etc.)
+useDefault = true
+
+[allowlist]
+description = "Placeholders and synthetic fixtures that must not trip the scanner"
+
+# Files that legitimately contain placeholder/example values or synthetic test data
+paths = [
+  '''\.env\.example$''',
+  '''.*\.env\.example$''',
+  '''.*\.example$''',
+]
+
+# Obvious placeholder tokens used throughout the example env files
+regexes = [
+  '''change_me[_a-z]*''',
+  '''your[_-][a-z0-9_]+''',
+  '''generate_with_openssl[_a-z0-9]*''',
+]

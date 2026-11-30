@@ -1,0 +1,180 @@
+/* Third-party stylesheets repainted from our own tokens.
+   Both libraries ship fixed colours that ignore the theme entirely. */
+
+/* --- react-grid-layout (the KPI board) ------------------------------- */
+
+.react-grid-item.react-grid-placeholder {
+  background: color-mix(in oklab, var(--primary) 15%, transparent) !important;
+  border: 2px dashed color-mix(in oklab, var(--primary) 40%, transparent) !important;
+  border-radius: var(--radius);
+}
+
+[data-edit-mode] .react-grid-item {
+  transition: none !important;
+}
+
+/* Handles stay out of the way until the card is hovered. */
+.react-grid-item > .react-resizable-handle {
+  background: none !important;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 10;
+}
+
+.react-grid-item:hover > .react-resizable-handle {
+  opacity: 1;
+}
+
+.react-grid-item > .react-resizable-handle::after {
+  content: '';
+  position: absolute;
+  background: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+  border: none !important;
+  border-radius: 2px;
+}
+
+.react-grid-item > .react-resizable-handle:hover::after {
+  background: color-mix(in oklab, var(--primary) 60%, transparent);
+}
+
+/* Edge handles read as bars, corner handles as dots. */
+.react-grid-item > .react-resizable-handle-n::after,
+.react-grid-item > .react-resizable-handle-s::after {
+  width: 32px;
+  height: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.react-grid-item > .react-resizable-handle-n::after {
+  top: 2px;
+}
+
+.react-grid-item > .react-resizable-handle-s::after {
+  bottom: 2px;
+}
+
+.react-grid-item > .react-resizable-handle-e::after,
+.react-grid-item > .react-resizable-handle-w::after {
+  width: 4px;
+  height: 32px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.react-grid-item > .react-resizable-handle-e::after {
+  right: 2px;
+}
+
+.react-grid-item > .react-resizable-handle-w::after {
+  left: 2px;
+}
+
+.react-grid-item > .react-resizable-handle-se::after,
+.react-grid-item > .react-resizable-handle-sw::after,
+.react-grid-item > .react-resizable-handle-ne::after,
+.react-grid-item > .react-resizable-handle-nw::after {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.react-grid-item > .react-resizable-handle-se::after {
+  right: 2px;
+  bottom: 2px;
+}
+
+.react-grid-item > .react-resizable-handle-sw::after {
+  left: 2px;
+  bottom: 2px;
+}
+
+.react-grid-item > .react-resizable-handle-ne::after {
+  right: 2px;
+  top: 2px;
+}
+
+.react-grid-item > .react-resizable-handle-nw::after {
+  left: 2px;
+  top: 2px;
+}
+
+/* --- MapLibre --------------------------------------------------------- */
+
+.mapboxgl-map.mapboxgl-map,
+.maplibregl-map.maplibregl-map {
+  font-family: inherit;
+}
+
+.mapboxgl-ctrl-logo {
+  display: none !important;
+}
+
+/* Popups ship a hard-coded white card with a white tip, which reads as a
+   bright rectangle punched through the dark theme.
+
+   THE CLASS IS DOUBLED ON PURPOSE, HERE AND BELOW.
+
+   `maplibre-gl/dist/maplibre-gl.css` is imported by five lazy modules, so it is
+   injected as an unlayered `<style>` at runtime — after this file, and at the
+   same specificity. Source order then decided the winner, and the winner was
+   always MapLibre: the popup was rendering with a white background, a 3px
+   radius and 15px padding in a dark themed application, and had been since the
+   maps were split into their own chunks. Repeating the class raises specificity
+   to 0,2,0 and takes load order out of it. Cheaper than moving MapLibre's
+   stylesheet into the critical path to get an order guarantee. */
+.maplibregl-popup-content.maplibregl-popup-content {
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 10px 15px -3px color-mix(in oklab, black 25%, transparent),
+    0 4px 6px -4px color-mix(in oklab, black 25%, transparent);
+  font-family: inherit;
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip.maplibregl-popup-tip {
+  border-bottom-color: var(--card);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip.maplibregl-popup-tip {
+  border-top-color: var(--card);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip.maplibregl-popup-tip {
+  border-right-color: var(--card);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip.maplibregl-popup-tip {
+  border-left-color: var(--card);
+}
+
+/* The close button is drawn by MapLibre in its own colour, which was black on
+   the white card it also drew. It needs the same treatment for the same
+   reason. */
+.maplibregl-popup-close-button.maplibregl-popup-close-button {
+  top: 0.125rem;
+  right: 0.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.maplibregl-popup-close-button.maplibregl-popup-close-button:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+/* The default control cluster is replaced by MapControls; keep attribution
+   legible without its chrome. */
+.maplibregl-ctrl-attrib.maplibregl-ctrl-attrib {
+  background: color-mix(in oklab, var(--background) 75%, transparent);
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.maplibregl-ctrl-attrib.maplibregl-ctrl-attrib a {
+  color: var(--muted-foreground);
+}

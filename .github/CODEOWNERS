@@ -1,0 +1,13 @@
+# Who gets asked to review. GitHub requests these reviewers automatically on a
+# pull request; it does not restrict who may push. There is one maintainer, so
+# this is a catch-all rather than a map of the tree — split it by path when
+# there is somebody to split it between.
+#
+# The licence files are listed separately for the same reason SECURITY.md says
+# not to open an issue: a change to the terms this project ships under is not
+# an ordinary review.
+* @theassettrack
+
+/LICENSE @theassettrack
+/LICENSE-COMMERCIAL.md @theassettrack
+/.github/SECURITY.md @theassettrack

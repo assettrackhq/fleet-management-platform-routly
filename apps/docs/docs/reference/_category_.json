@@ -1,0 +1,8 @@
+{
+  "label": "Reference",
+  "position": 12,
+  "link": {
+    "type": "generated-index",
+    "description": "Environment variables, scripts, data model, roles, glossary and FAQ."
+  }
+}

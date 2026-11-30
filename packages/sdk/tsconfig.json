@@ -1,0 +1,14 @@
+{
+  "extends": "@routly/config/tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "ignoreDeprecations": "6.0",
+    // DOM, unlike the rest of the workspace: this package runs in a browser as
+    // readily as in Node, and `fetch`, `Request` and `Response` are the whole
+    // interface it is built on. Nothing here touches a document or a window.
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

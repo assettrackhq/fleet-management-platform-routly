@@ -1,0 +1,19 @@
+{
+  "extends": "@routly/config/tsconfig.base.json",
+  "compilerOptions": {
+    // The components render in a browser and are written in JSX; the base config
+    // is shaped for the Node-side packages and leaves both out.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    // This package is consumed as source — the apps that import it compile it —
+    // so it emits nothing, and declaration emit would only demand a hand-written
+    // return type for the Better Auth client that no one can usefully read.
+    "declaration": false,
+    "declarationMap": false,
+    "ignoreDeprecations": "6.0"
+  },
+  "include": ["src"],
+  "exclude": ["node_modules"]
+}

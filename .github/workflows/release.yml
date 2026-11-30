@@ -1,0 +1,186 @@
+name: Release
+
+# A tag is the release. deploy/docker-compose.prod.yml pulls
+# `ghcr.io/<owner>/<repo>-{backend,frontend,nginx}` and until now nothing put
+# them there — the deployment guide told operators to "push from your own CI",
+# which is a strange thing to ask of someone who wanted to run the thing.
+on:
+  push:
+    tags: ['v*.*.*']
+  # For re-running a release whose image push failed without moving the tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build, e.g. v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG_NAME: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  # Cheap, and it runs first: the version in the tag is baked into the images,
+  # into the OpenAPI document and into what the changelog claims. A tag that
+  # disagrees with package.json ships a build that lies about which release it
+  # is, and the only fix afterwards is another tag.
+  verify:
+    name: The tag says what the repository says
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG_NAME }}
+
+      - name: Versions agree with the tag
+        run: |
+          version="${TAG_NAME#v}"
+          bad=0
+          while IFS= read -r file; do
+            found=$(node -p "require('./$file').version || ''")
+            if [ -n "$found" ] && [ "$found" != "$version" ]; then
+              echo "::error file=$file::says $found, tag says $version"
+              bad=1
+            fi
+          done < <(git ls-files '*/package.json' 'package.json' | grep -v node_modules)
+          [ "$bad" = 0 ] || exit 1
+          echo "every package says $version"
+
+      - name: The changelog has a section for it
+        run: |
+          version="${TAG_NAME#v}"
+          grep -q "^## \[$version\]" CHANGELOG.md || {
+            echo "::error::CHANGELOG.md has no '## [$version]' section"
+            exit 1
+          }
+
+  images:
+    name: Publish ${{ matrix.image }}
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      # For the build-provenance attestation below.
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: backend
+            context: .
+            file: apps/backend/Dockerfile
+          - image: frontend
+            context: .
+            file: apps/frontend/Dockerfile
+          - image: nginx
+            context: deploy/docker/nginx
+            file: deploy/docker/nginx/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG_NAME }}
+
+      # arm64 through emulation, which is slow — a Vite build under QEMU costs
+      # minutes rather than seconds. Acceptable for something that runs on a
+      # tag. If it ever stops being acceptable, the fix is a matrix over native
+      # runners and a `docker buildx imagetools create` to join the manifests.
+      - name: Setup QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Sign in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The name deploy/docker-compose.prod.yml already expects: GHCR_REPO is
+      # owner/repo, and the service appends -backend, -frontend or -nginx.
+      - name: Work out the tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.TAG_NAME }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG_NAME }}
+            type=raw,value=latest
+
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # What is in the image and how it was built, pushed as OCI
+          # attestations beside it — so someone running this can answer "which
+          # commit is this, and does it contain the library in the advisory"
+          # without trusting a tag.
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=release-${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.image }}
+
+      - name: Attest the build
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  publish:
+    name: GitHub release
+    needs: images
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG_NAME }}
+
+      # The release notes are the changelog section, not a list of commits.
+      # Someone deciding whether to upgrade wants to read what changed for
+      # them, which is the thing the changelog is already written to answer.
+      - name: Take the notes out of the changelog
+        run: |
+          version="${TAG_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "---"
+            echo
+            echo "Images: \`ghcr.io/${{ github.repository }}-backend:${TAG_NAME#v}\`, \`-frontend\`, \`-nginx\` — linux/amd64 and linux/arm64, with SBOM and build provenance."
+            echo
+            echo "Self-hosting: [docs/deployment.md](https://github.com/${{ github.repository }}/blob/${TAG_NAME}/docs/deployment.md)."
+          } >> notes.md
+          test -s notes.md
+
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release edit "$TAG_NAME" --notes-file notes.md
+          else
+            gh release create "$TAG_NAME" --title "$TAG_NAME" --notes-file notes.md
+          fi

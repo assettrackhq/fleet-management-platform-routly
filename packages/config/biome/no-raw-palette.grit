@@ -1,0 +1,16 @@
+// A raw Tailwind shade cannot answer to the theme: it is one fixed colour on a
+// white card and on a near-black one. Measured, every 500 failed AA on the light
+// card and text-yellow-500 came in at 1.92:1. Aimed at the web app only (see
+// biome.json); mobile keeps a real palette of its own. Bare white and black are
+// the same mistake: text-white on a fill that turns light in dark mode.
+
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $lit where {
+  $lit <: r"(?s).*(?:^|[\s:'\"`])(?:bg|text|border|ring|from|to|via|fill|stroke|divide|outline|decoration|accent|caret)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)|white|black)\b.*",
+  register_diagnostic(span=$lit, message="Use a token, not Tailwind's palette: a raw shade cannot answer to the theme. Severity: success/warning/error/info. Kind: event-blue…event-sky. Grey: muted / muted-foreground / border. On a fill: success-foreground… or card.", severity="warn")
+}

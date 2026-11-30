@@ -1,0 +1,312 @@
+# Pinned, so the project is "routly" wherever this file lives. Compose would
+# otherwise name it after the file's directory, deploy/, and start fresh, empty
+# volumes beside the ones a checkout at /opt/routly has always used.
+name: routly
+
+services:
+  # ===================
+  # Reverse Proxy
+  # ===================
+  nginx:
+    build: ./docker/nginx
+    container_name: routly-nginx
+    restart: unless-stopped
+    ports:
+      - '80:80'
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    networks:
+      - routly-network
+
+  # ===================
+  # Application Services
+  # ===================
+  frontend:
+    build:
+    # The build context is the repository root (`..` from here), not the package: both Dockerfiles
+    # reconstruct a minimal pnpm workspace and copy pnpm-workspace.yaml,
+    # packages/* and deploy/docker/clickhouse, none of which exist under the package
+    # directory. With `context: ../apps/frontend` every one of those COPY lines failed
+    # with "not found" and `docker compose build` could not produce either image.
+      context: ..
+      dockerfile: apps/frontend/Dockerfile
+    container_name: routly-frontend
+    restart: unless-stopped
+    # The frontend is a static Vite build served by nginx, so there is no
+    # runtime environment here. No build-arg either: built without
+    # VITE_API_URL it calls `/api` on its own origin, which the nginx service
+    # below proxies to the backend.
+    healthcheck:
+      # 127.0.0.1, never `localhost`: busybox wget resolves localhost to [::1]
+      # first and nginx here listens on 0.0.0.0 only, so the probe was refused
+      # every time. The container therefore never became healthy, and the nginx
+      # service — which waits for `service_healthy` on this one — never started.
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - routly-network
+
+  backend:
+    build:
+    # The build context is the repository root (`..` from here), not the package: both Dockerfiles
+    # reconstruct a minimal pnpm workspace and copy pnpm-workspace.yaml,
+    # packages/* and deploy/docker/clickhouse, none of which exist under the package
+    # directory. With `context: ../apps/backend` every one of those COPY lines failed
+    # with "not found" and `docker compose build` could not produce either image.
+      context: ..
+      dockerfile: apps/backend/Dockerfile
+    container_name: routly-backend
+    restart: unless-stopped
+    volumes:
+      - backend_uploads:/app/uploads
+      # Maintenance receipts and work orders (services/storage). Private, unlike
+      # /app/uploads: served only through the authorised attachment route.
+      - backend_storage:/app/storage
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - HOST=0.0.0.0
+      - LOG_LEVEL=info
+      - LOG_PRETTY=false
+      - DATABASE_URL=postgres://routly:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env (openssl rand -hex 32)}@postgres:5432/routly
+      # Telemetry storage. Defaults to postgres so `docker compose up` needs two
+      # datastores, not three. Set TELEMETRY_BACKEND=clickhouse (and start the
+      # clickhouse profile) for high-volume ingestion or long retention.
+      - TELEMETRY_BACKEND=${TELEMETRY_BACKEND:-postgres}
+      - CLICKHOUSE_URL=http://clickhouse:8123
+      - CLICKHOUSE_USER=routly
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in deploy/.env (openssl rand -hex 32)}
+      - CLICKHOUSE_DATABASE=routly
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env (openssl rand -hex 32)}@redis:6379
+      # No fallback: a default here would be a published secret. openssl rand -hex 32
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in deploy/.env (openssl rand -hex 32)}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL:-http://localhost}
+      # OAuth for AI agents; off while empty. See deploy/.env.example.
+      - PUBLIC_URL=${PUBLIC_URL:-}
+      # Encrypts partner Flespi tokens at rest. Unset, storing one answers
+      # 503 and nothing else is affected — openssl rand -hex 32.
+      - SECRETS_MASTER_KEY=${SECRETS_MASTER_KEY:-}
+      - FLESPI_TOKEN=${FLESPI_TOKEN:-}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost,http://frontend:3000}
+      # Unset by default: nginx refuses /api/metrics and this port is not
+      # published, so the endpoint is already unreachable from outside.
+      - METRICS_TOKEN=${METRICS_TOKEN:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # 127.0.0.1 for the same reason as the frontend: Fastify binds 0.0.0.0,
+      # busybox wget tries [::1], and /health answers 200 the moment it is asked
+      # on IPv4.
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3001/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - routly-network
+
+  # ===================
+  # Databases
+  # ===================
+  postgres:
+    image: postgres:16-alpine
+    container_name: routly-postgres
+    restart: unless-stopped
+    # `pg_stat_statements` has to be loaded at start-up — it cannot be enabled
+    # later by creating the extension alone. Without it the exporter reports
+    # connections and table sizes but not one word about which query is slow,
+    # which is the question anyone actually opens a database monitor to answer.
+    command:
+      - postgres
+      - '-c'
+      - 'shared_preload_libraries=pg_stat_statements'
+      - '-c'
+      - 'pg_stat_statements.track=all'
+    environment:
+      POSTGRES_USER: routly
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env (openssl rand -hex 32)}
+      POSTGRES_DB: routly
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U routly -d routly']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - routly-network
+
+  # Opt-in: `docker compose --profile clickhouse up -d` together with
+  # TELEMETRY_BACKEND=clickhouse.
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: routly-clickhouse
+    restart: unless-stopped
+    profiles:
+      - clickhouse
+    environment:
+      CLICKHOUSE_USER: routly
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in deploy/.env (openssl rand -hex 32)}
+      CLICKHOUSE_DB: routly
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      # No users.xml here on purpose: CLICKHOUSE_USER above is not `default`, so
+      # the image deletes that account outright and mounting a file that
+      # re-declares it stops the server booting. See docker/clickhouse/users.xml.
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    networks:
+      - routly-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: routly-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env (openssl rand -hex 32)}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', '${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env (openssl rand -hex 32)}', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - routly-network
+
+  # ===================
+  # Observability (Loki + Grafana)
+  # ===================
+  loki:
+    image: grafana/loki:2.9.8
+    container_name: routly-loki
+    restart: unless-stopped
+    profiles:
+      - observability
+    ports:
+      - '3100:3100'
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./docker/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - ./docker/loki/rules:/loki/rules:ro
+      - loki_data:/loki
+    networks:
+      - routly-network
+
+  promtail:
+    image: grafana/promtail:2.9.8
+    container_name: routly-promtail
+    restart: unless-stopped
+    profiles:
+      - observability
+    command: -config.file=/etc/promtail/promtail.yml
+    volumes:
+      - ./docker/promtail/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - loki
+    networks:
+      - routly-network
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: routly-grafana
+    restart: unless-stopped
+    profiles:
+      - observability
+    ports:
+      - '3002:3000'
+    # GRAFANA_ADMIN_PASSWORD has no fallback, but no `:?` either: Compose
+    # interpolates every service before it applies profiles, so a `:?` here
+    # would stop `docker compose up` without --profile observability as well.
+    # The check runs in the container instead, which only starts under that
+    # profile. Grafana ignores an empty GF_SECURITY_ADMIN_PASSWORD and falls
+    # back to its built-in admin password, so empty is refused, as are the
+    # values earlier versions of these files shipped. `$$` reaches the shell
+    # as `$`; /run.sh is the image's own entrypoint.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        case "$$GF_SECURITY_ADMIN_PASSWORD" in
+          '' | routly_admin | change_me*)
+            echo 'Set GRAFANA_ADMIN_PASSWORD in deploy/.env (openssl rand -hex 24)' >&2
+            exit 1 ;;
+        esac
+        exec /run.sh
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - loki
+    networks:
+      - routly-network
+
+  # Metrics. The backend has exposed `/metrics` from the start and nothing
+  # scraped it; Loki covered logs and this half was simply absent.
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: routly-prometheus
+    restart: unless-stopped
+    profiles:
+      - observability
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=15d'
+    ports:
+      - '9090:9090'
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus_data:/prometheus
+    networks:
+      - routly-network
+
+  # Reads `pg_stat_*` and exposes it. `DATA_SOURCE_URI` without a password
+  # keeps the credential in its own variable rather than in a URI that ends up
+  # in `docker inspect` and every process listing.
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: routly-postgres-exporter
+    restart: unless-stopped
+    profiles:
+      - observability
+    environment:
+      DATA_SOURCE_URI: 'postgres:5432/routly?sslmode=disable'
+      DATA_SOURCE_USER: routly
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env (openssl rand -hex 32)}
+      PG_EXPORTER_EXTEND_QUERY_PATH: ''
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - routly-network
+
+networks:
+  routly-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  clickhouse_data:
+  redis_data:
+  backend_uploads:
+  backend_storage:
+  loki_data:
+  grafana_data:
+  prometheus_data:

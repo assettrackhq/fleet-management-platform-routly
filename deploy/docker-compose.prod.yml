@@ -1,0 +1,335 @@
+# Pinned, so the project is "routly" wherever this file lives. Compose would
+# otherwise name it after the file's directory, deploy/, and start fresh, empty
+# volumes beside the ones a checkout at /opt/routly has always used.
+name: routly
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: routly-postgres
+    restart: unless-stopped
+    # `pg_stat_statements` has to be loaded at start-up — it cannot be enabled
+    # later by creating the extension alone. Without it the exporter reports
+    # connections and table sizes but not one word about which query is slow,
+    # which is the question anyone actually opens a database monitor to answer.
+    command:
+      - postgres
+      - '-c'
+      - 'shared_preload_libraries=pg_stat_statements'
+      - '-c'
+      - 'pg_stat_statements.track=all'
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-routly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env (openssl rand -hex 32)}
+      POSTGRES_DB: ${POSTGRES_DB:-routly}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-routly}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: routly-redis
+    restart: unless-stopped
+    # A ceiling, and no eviction under it. Redis holds the calculators' state —
+    # where each trip is up to, what the fuel level was — so throwing a key away
+    # to make room would corrupt a trip rather than merely slow something down;
+    # `noeviction` makes it refuse the write instead, loudly. Without a ceiling
+    # at all there is nothing between a runaway writer and the host's memory.
+    # Everything stored has a TTL and the working set is under 2 MB, so 512 MB
+    # is roughly 250 times the headroom actually used.
+    command: >
+      redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env (openssl rand -hex 32)}
+      --maxmemory 512mb --maxmemory-policy noeviction
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', '${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env (openssl rand -hex 32)}', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: routly-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in deploy/.env (openssl rand -hex 32)}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-routly}
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      # No users.xml here either. Set CLICKHOUSE_USER to something other than
+      # `default` — as .env.example says to — and the account this port would
+      # need protecting from does not exist at all.
+    healthcheck:
+      test: ['CMD', 'clickhouse-client', '--query', 'SELECT 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    # Your own image repository, e.g. GHCR_REPO=your-org/your-fork. There is no
+    # default on purpose: a default would point every deployment at one project's
+    # registry, which is both wrong and unpullable for anybody else. Build and
+    # push the images yourself, or use docker-compose.yml, which builds from
+    # source in this checkout.
+    image: ghcr.io/${GHCR_REPO:?set GHCR_REPO to your own image repository, or use docker-compose.yml to build from source}-backend:${TAG:-latest}
+    container_name: routly-backend
+    restart: unless-stopped
+    volumes:
+      - backend_uploads:/app/uploads
+      # Maintenance receipts and work orders (services/storage). Private, unlike
+      # /app/uploads: served only through the authorised attachment route.
+      - backend_storage:/app/storage
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: info
+      LOG_PRETTY: 'false'
+      DATABASE_URL: postgresql://${POSTGRES_USER:-routly}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env (openssl rand -hex 32)}@postgres:5432/${POSTGRES_DB:-routly}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env (openssl rand -hex 32)}@redis:6379
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in deploy/.env (openssl rand -hex 32)}
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DB:-routly}
+      # Better Auth (email + password, invite-only). The backend refuses to
+      # start on the library's default secret, so this must be set in .env —
+      # generate with: openssl rand -hex 32
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL in deploy/.env to the public origin of this deployment, e.g. https://fms.example.com}
+      # OAuth for AI agents; off while empty. See deploy/.env.example.
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # Partner Flespi tokens are encrypted at rest under a key HKDF-derived
+      # from this one, per partner. Unset, everything else works and storing
+      # a token answers 503 saying so — generate with: openssl rand -hex 32.
+      # It is not rotatable in place: a new key cannot open what the old one
+      # sealed, and the way back is re-entering each partner's token.
+      SECRETS_MASTER_KEY: ${SECRETS_MASTER_KEY:-}
+      # Notification email. Unset SMTP_HOST leaves it off — notifications still
+      # appear in the app, they just do not leave the browser.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      NOTIFY_EMAIL_THROTTLE_SECONDS: ${NOTIFY_EMAIL_THROTTLE_SECONDS:-900}
+      CORS_ORIGIN: ${CORS_ORIGIN:?set CORS_ORIGIN in deploy/.env to the public origin of this deployment, e.g. https://fms.example.com}
+      FLESPI_TOKEN: ${FLESPI_TOKEN}
+      FLESPI_WEBHOOK_SECRET: ${FLESPI_WEBHOOK_SECRET}
+      TRACCAR_WEBHOOK_SECRET: ${TRACCAR_WEBHOOK_SECRET:-}
+      TRACCAR_TIME_SOURCE: ${TRACCAR_TIME_SOURCE:-}
+      TRACCAR_MILEAGE_SOURCE: ${TRACCAR_MILEAGE_SOURCE:-}
+      TRACCAR_SPEED_UNIT: ${TRACCAR_SPEED_UNIT:-}
+      ALLOW_UNAUTHENTICATED_INGEST: ${ALLOW_UNAUTHENTICATED_INGEST:-false}
+      ALLOW_FLESPI_IP_BYPASS: ${ALLOW_FLESPI_IP_BYPASS:-false}
+      # Deleting old rows is opt-in, and this is where opting in happens.
+      # `RETENTION_RULES` in the backend has always described the windows —
+      # ninety days of audit, thirty of webhook deliveries, ninety of read
+      # notifications — and nothing ever deleted anything, because the flag was
+      # never passed to the container. A policy that does not run is worse than
+      # none: it is the one people believe is running.
+      RETENTION_ENABLED: ${RETENTION_ENABLED:-false}
+      # Receipt is decoupled from processing: the route appends the raw batch to
+      # a Redis stream and a single worker drains it in batches of 128.
+      #
+      # What it buys: a webhook every ten seconds that writes its own ClickHouse
+      # part makes some 8,600 parts a day of a few rows each, and the merges
+      # that maintain them rewrite far more data than the table holds.
+      # `async_insert` cannot help at that arrival rate; its window is 200 ms
+      # and nothing else arrives inside it.
+      #
+      # DO NOT TURN THIS ON without reproducing it somewhere that is not
+      # production. With the flag on, telemetry has stopped arriving: rows in
+      # ClickHouse stopped growing while lag climbed, and it recovered the
+      # moment the flag went back to false.
+      #
+      # What makes it worth another look rather than deletion: the plugin
+      # started cleanly ("Webhook ingestion buffer enabled", worker took the
+      # lock), yet the route never answered 202 — which is what the buffered
+      # branch returns — and the stream was never created. So the batches went
+      # neither through the buffer nor through the synchronous path. The unit
+      # tests pass because they exercise the queue against a fake Redis;
+      # nothing covers route -> plugin -> real Redis, which is precisely where
+      # it failed.
+      #
+      # The design itself is sound: acknowledge only after the pipeline
+      # resolves, an append-only stream on disk, and a 503 at the ceiling so the
+      # provider retries. The gap it documents is a worker dying between read
+      # and ack — reclaiming pending entries is not implemented.
+      WEBHOOK_BUFFER_ENABLED: ${WEBHOOK_BUFFER_ENABLED:-false}
+      WEBHOOK_BUFFER_MAX_STREAM_LENGTH: ${WEBHOOK_BUFFER_MAX_STREAM_LENGTH:-100000}
+      WEBHOOK_BUFFER_RECLAIM_MIN_IDLE_MS: ${WEBHOOK_BUFFER_RECLAIM_MIN_IDLE_MS:-60000}
+      PORT: 3001
+      # Unset by default: nginx refuses /api/metrics and 3001 is bound to
+      # 127.0.0.1. Set it if anything else fronts this service.
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    ports:
+      - '127.0.0.1:3001:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3001/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    image: ghcr.io/${GHCR_REPO:?set GHCR_REPO to your own image repository, or use docker-compose.yml to build from source}-frontend:${TAG:-latest}
+    container_name: routly-frontend
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      - backend
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  loki:
+    image: grafana/loki:2.9.8
+    container_name: routly-loki
+    restart: unless-stopped
+    profiles:
+      - observability
+    ports:
+      - '3100:3100'
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./docker/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - ./docker/loki/rules:/loki/rules:ro
+      - loki_data:/loki
+    depends_on:
+      - alertmanager
+
+  promtail:
+    image: grafana/promtail:2.9.8
+    container_name: routly-promtail
+    restart: unless-stopped
+    profiles:
+      - observability
+    command: -config.file=/etc/promtail/promtail.yml
+    volumes:
+      - ./docker/promtail/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - loki
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: routly-alertmanager
+    restart: unless-stopped
+    profiles:
+      - observability
+    # Bound to loopback: Alertmanager has no authentication of its own, and
+    # anyone who can reach it can silence every alert.
+    ports:
+      - '127.0.0.1:9093:9093'
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    volumes:
+      - ./docker/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: routly-grafana
+    restart: unless-stopped
+    profiles:
+      - observability
+    # Bound to loopback: Grafana's dashboards and datasource query runners
+    # describe the shape of the fleet, and its login must not face the network.
+    ports:
+      - '127.0.0.1:3002:3000'
+    # GRAFANA_ADMIN_PASSWORD has no fallback, but no `:?` either: Compose
+    # interpolates every service before it applies profiles, so a `:?` here
+    # would stop `docker compose up` without --profile observability as well.
+    # The check runs in the container instead, which only starts under that
+    # profile. Grafana ignores an empty GF_SECURITY_ADMIN_PASSWORD and falls
+    # back to its built-in admin password, so empty is refused, as are the
+    # values earlier versions of these files shipped. `$$` reaches the shell
+    # as `$`; /run.sh is the image's own entrypoint.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        case "$$GF_SECURITY_ADMIN_PASSWORD" in
+          '' | routly_admin | change_me*)
+            echo 'Set GRAFANA_ADMIN_PASSWORD in deploy/.env (openssl rand -hex 24)' >&2
+            exit 1 ;;
+        esac
+        exec /run.sh
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - loki
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: routly-prometheus
+    restart: unless-stopped
+    profiles:
+      - observability
+    # Loopback, for the same reason Alertmanager is: Prometheus has no
+    # authentication, and its metrics describe the shape of the fleet.
+    ports:
+      - '127.0.0.1:9090:9090'
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=30d'
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - alertmanager
+    networks:
+      - routly-network
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: routly-postgres-exporter
+    restart: unless-stopped
+    profiles:
+      - observability
+    # No port published. Prometheus reaches it over the compose network and
+    # nothing else has any business reading the database's internals.
+    environment:
+      DATA_SOURCE_URI: '${POSTGRES_HOST:-postgres}:5432/${POSTGRES_DB:-routly}?sslmode=disable'
+      DATA_SOURCE_USER: ${POSTGRES_USER:-routly}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env (openssl rand -hex 32)}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - routly-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  clickhouse_data:
+  backend_uploads:
+  backend_storage:
+  loki_data:
+  grafana_data:
+  alertmanager_data:
+  prometheus_data:

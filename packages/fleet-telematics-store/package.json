@@ -1,0 +1,59 @@
+{
+  "name": "fleet-telematics-store",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Telemetry storage for fleet tracking: one interface, PostgreSQL and ClickHouse behind it.",
+  "keywords": [
+    "telematics",
+    "fleet",
+    "fleet-management",
+    "gps",
+    "trip-detection",
+    "idle-time",
+    "speeding",
+    "harsh-braking",
+    "driving-behavior",
+    "driver-score",
+    "geofence",
+    "fuel-theft",
+    "eco-driving",
+    "vehicle-tracking",
+    "clickhouse",
+    "postgresql",
+    "time-series",
+    "telemetry-storage"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/assettrackhq/fleet-management-platform-routly.git",
+    "directory": "packages/fleet-telematics-store"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@routly/config": "workspace:*",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  }
+}

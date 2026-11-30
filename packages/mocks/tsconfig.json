@@ -1,0 +1,13 @@
+{
+  "extends": "@routly/config/tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "ignoreDeprecations": "6.0",
+    // The browser entries touch `localStorage` and the service worker; the base
+    // config is written for Node-side packages and leaves DOM out.
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

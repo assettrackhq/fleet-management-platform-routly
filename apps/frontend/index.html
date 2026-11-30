@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover lets the app paint under the notch and the home
+         indicator; the safe-area insets in base.css keep content out of them. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="description" content="Real-time fleet monitoring and management platform" />
+    <title>Routly - Fleet Monitoring</title>
+
+    <!-- Both builds of this file are the application: the demo at
+         demo.routly.app and the signed-in product at fms.routly.app. Neither
+         should rank. The demo was being indexed as an empty JavaScript shell
+         and taking clicks from the marketing site, and the product is behind a
+         login, so there is nothing for a crawler to read on either. Cloudflare
+         Pages also sends `X-Robots-Tag` from `public/_headers`; this tag is
+         what covers fms.routly.app, which nginx serves. -->
+    <meta name="robots" content="noindex, nofollow" />
+
+    <!-- Installed-app chrome. The browser paints its own bar with these before
+         a single byte of CSS has parsed, so they carry the raw token values. -->
+    <meta name="theme-color" content="#f2f2f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Routly" />
+    <!-- black-translucent is what puts the app behind the status bar; without
+         viewport-fit=cover above it would sit under the clock instead. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- iOS will not take an SVG here and silently falls back to a screenshot
+         of the page, which is why this one is a PNG. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The interface face is bundled (see main.tsx), so there is no font CDN in
+         the critical path any more. -->
+
+    <script>
+      // Prevent flash of wrong theme
+      (() => {
+        try {
+          const key = 'routly-theme';
+          const stored = window.localStorage.getItem(key);
+          const theme =
+            stored === 'dark' || stored === 'light' || stored === 'system' ? stored : 'light';
+          const resolved =
+            theme === 'system'
+              ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : theme;
+          const root = document.documentElement;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+        } catch (_) {
+          document.documentElement.classList.add('light');
+        }
+      })();
+    </script>
+
+    <!--
+      The basemap lives on someone else's host, so the first tile costs a DNS
+      lookup and a TLS handshake before a byte of map arrives. Opening those
+      while the app is still booting takes them off the map's critical path.
+      Both sets are listed because the style differs by build: the demo uses
+      Esri raster tiles with OpenFreeMap glyphs, production uses Carto vector.
+    -->
+    <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+    <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />
+  </head>
+  <body class="antialiased">
+    <!--
+      The shell, painted before a byte of the application runs.
+
+      `#root` was empty, so nothing appeared until 831 KB of entry JavaScript
+      had downloaded, parsed and executed. Measured on a mid-range phone
+      profile — 4x CPU, 1.6 Mbps — that was 4.5 seconds of white screen against
+      a DOM that was interactive at 212 ms.
+
+      This is inert markup with inlined styles: no stylesheet, no font, no
+      request of any kind, so it paints on the first frame. `createRoot` clears
+      the container on its first render, which is what takes it away again.
+
+      The colours are the raw token values because tokens.css has not loaded
+      yet, and the theme class is already on <html> from the script above.
+    -->
+    <style>
+      #boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        background: #f2f2f2;
+      }
+      .dark #boot {
+        background: #0f0f0f;
+      }
+      #boot .bar {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        height: 56px;
+        padding: 0 1rem;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+      }
+      /* The same three primitives as src/components/ui/Logo.tsx, inlined
+         because nothing may be fetched before the first paint. */
+      #boot .mark {
+        width: 32px;
+        height: 32px;
+        border-radius: 12px;
+        background: #202020;
+      }
+      .dark #boot .mark {
+        background: #eeeeee;
+      }
+      #boot .mark svg {
+        width: 100%;
+        height: 100%;
+        color: #fcfcfc;
+      }
+      .dark #boot .mark svg {
+        color: #0f0f0f;
+      }
+      /* The interface face is bundled and not parsed yet, so the shell is
+         drawn in the platform's own grotesque — near enough to Inter that the
+         swap does not jump. */
+      #boot .name {
+        font: 600 14px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: #1f1f1f;
+      }
+      .dark #boot .name {
+        color: #eeeeee;
+      }
+      #boot .body {
+        flex: 1;
+        padding: 1.25rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      #boot .block {
+        border-radius: 12px;
+        background: rgba(128, 128, 128, 0.14);
+        animation: boot-pulse 1.4s ease-in-out infinite;
+      }
+      #boot .block:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      #boot .block:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      @keyframes boot-pulse {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      /* An animation that cannot be turned off is an accessibility problem
+         even when it only lasts a second. */
+      @media (prefers-reduced-motion: reduce) {
+        #boot .block {
+          animation: none;
+        }
+      }
+    </style>
+
+    <div id="root">
+      <div id="boot" aria-hidden="true">
+        <div class="bar">
+          <div class="mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="6" cy="18" r="2.5" fill="currentColor" stroke="none" />
+              <path d="M6 15.5V10a3 3 0 0 1 3-3h2.5" />
+              <circle cx="15.5" cy="7" r="3" />
+            </svg>
+          </div>
+          <div class="name">Routly</div>
+        </div>
+        <div class="body">
+          <div class="block" style="height: 88px"></div>
+          <div class="block" style="height: 88px"></div>
+          <div class="block" style="flex: 1"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

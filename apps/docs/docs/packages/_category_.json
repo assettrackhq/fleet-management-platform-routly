@@ -1,0 +1,8 @@
+{
+  "label": "Packages",
+  "position": 11,
+  "link": {
+    "type": "generated-index",
+    "description": "One page per workspace package under packages/."
+  }
+}

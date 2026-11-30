@@ -1,0 +1,192 @@
+/*
+ * Colour tokens, for every surface that renders the product.
+ *
+ * Consumed by `@routly/frontend`. The mobile app cannot read CSS custom
+ * properties, so it consumes `tokens.json` beside this file — same values, one
+ * source. `build.mjs` generates it from this file; `pnpm test` in this package
+ * fails if the two have drifted apart.
+ *
+ * The palette is FleetSight's, taken value for value from its console so the
+ * two products read as one family: a grey page, white cards, a near-black
+ * primary, one blue accent, and four signal hues. Every ground is chroma 0 —
+ * the only saturated things on a screen are the accent and the colours that
+ * carry information.
+ *
+ * Values are OKLCH. Where FleetSight's console value fell short of WCAG AA,
+ * the lightness is moved the least it takes to clear it — `--muted-foreground`
+ * and three signal colours, by 0.02 to 0.04 — and the accent is the blue the
+ * FleetSight storefront moved to for the same reason (5.27:1 under white).
+ * Signal colours clear AA on `--card` and on their own 12% wash.
+ */
+
+:root {
+  /* Surfaces: a grey page with white cards above it. */
+  --background: oklch(0.962 0 0);
+  --foreground: oklch(0.22 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0 0);
+
+  /* Near-black primary: buttons, the brand tile. The accent is the only hue. */
+  --primary: oklch(0.24 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.945 0 0);
+  --secondary-foreground: oklch(0.22 0 0);
+  --accent: oklch(0.54 0.22 260);
+  --accent-foreground: oklch(0.99 0 0);
+
+  --muted: oklch(0.968 0 0);
+  --muted-foreground: oklch(0.49 0 0);
+
+  /* The shadcn name for the same red `--error` states below. */
+  --destructive: oklch(0.54 0.21 27);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  /* A full-bleed brand panel (the sign-in page). Stays dark in both modes. */
+  --brand-surface: oklch(0.24 0 0);
+  --brand-surface-foreground: oklch(0.985 0 0);
+
+  /* Dimming scrims over content: drawer veils, fullscreen map beds. Black in
+    both modes — a scrim darkens whatever is behind it, light or dark. */
+  --overlay: oklch(0 0 0);
+
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.87 0 0);
+  --ring: oklch(0.54 0.22 260);
+  /* 12px. Tailwind's md/lg/xl steps are derived from it in `@routly/ui/theme.css`. */
+  --radius: 0.75rem;
+
+  /* Signal colours. */
+  --success: oklch(0.46 0.15 150);
+  --warning: oklch(0.48 0.115 75);
+  --error: oklch(0.54 0.21 27);
+  --info: oklch(0.51 0.13 250);
+  /* The label on a solid signal fill (a filled tile, a swatch). */
+  --success-foreground: oklch(0.99 0 0);
+  --warning-foreground: oklch(0.99 0 0);
+  --error-foreground: oklch(0.99 0 0);
+  --info-foreground: oklch(0.99 0 0);
+
+  /* Categorical hues, for things that differ in kind rather than in severity. */
+  --event-blue: oklch(0.52 0.14 264);
+  --event-green: oklch(0.52 0.09 149);
+  --event-red: oklch(0.52 0.14 27);
+  --event-yellow: oklch(0.52 0.1 96);
+  --event-cyan: oklch(0.52 0.085 209);
+  --event-orange: oklch(0.52 0.14 52);
+  --event-indigo: oklch(0.52 0.14 282);
+  --event-purple: oklch(0.52 0.14 305);
+  --event-teal: oklch(0.52 0.075 175);
+  --event-amber: oklch(0.52 0.115 75);
+  --event-sky: oklch(0.52 0.11 232);
+
+  /* A chip whose colour is data: lightness and chroma ceiling for storedColor. */
+  --chip-l: 0.52;
+  --chip-c: 0.095;
+
+  /* The quiet ground a control sits in — FleetSight's `--subtle`. */
+  --surface-sunken: oklch(0.95 0 0);
+
+  /* Tables sit straight on the card: no header band, a light hover. */
+  --table-header-bg: oklch(1 0 0);
+  --table-row-hover: oklch(0.981 0 0);
+
+  --calendar-indicator-filter: none;
+
+  /* Navigation: a white rail, the active row on --muted, the accent as a marker. */
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.22 0 0);
+  --sidebar-primary: oklch(0.54 0.22 260);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.968 0 0);
+  --sidebar-accent-foreground: oklch(0.22 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.54 0.22 260);
+
+  --chart-1: oklch(0.54 0.22 260);
+  --chart-2: oklch(0.75 0.14 65);
+  --chart-3: oklch(0.63 0.14 162);
+  --chart-4: oklch(0.6 0.19 300);
+  --chart-5: oklch(0.63 0.21 17);
+}
+
+.dark {
+  --background: oklch(0.17 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.216 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.216 0 0);
+  --popover-foreground: oklch(0.95 0 0);
+
+  /* Inverted: the primary goes near-white and its label dark. */
+  --primary: oklch(0.95 0 0);
+  --primary-foreground: oklch(0.2 0 0);
+  --secondary: oklch(0.245 0 0);
+  --secondary-foreground: oklch(0.95 0 0);
+  --accent: oklch(0.68 0.16 258);
+  --accent-foreground: oklch(0.17 0 0);
+
+  --muted: oklch(0.26 0 0);
+  --muted-foreground: oklch(0.71 0 0);
+
+  --destructive: oklch(0.68 0.21 27);
+  --destructive-foreground: oklch(0.18 0 0);
+
+  --brand-surface: oklch(0.24 0 0);
+  --brand-surface-foreground: oklch(0.985 0 0);
+
+  /* Same black as light mode: a scrim darkens whatever is behind it. */
+  --overlay: oklch(0 0 0);
+
+  --border: oklch(0.31 0 0);
+  --input: oklch(0.38 0 0);
+  --ring: oklch(0.68 0.16 258);
+
+  --success: oklch(0.74 0.18 150);
+  --warning: oklch(0.82 0.15 75);
+  --error: oklch(0.68 0.21 27);
+  --info: oklch(0.72 0.14 250);
+  /* Light fills in dark mode, so the label on them goes dark. */
+  --success-foreground: oklch(0.17 0 0);
+  --warning-foreground: oklch(0.17 0 0);
+  --error-foreground: oklch(0.17 0 0);
+  --info-foreground: oklch(0.17 0 0);
+
+  --event-blue: oklch(0.75 0.16 264);
+  --event-green: oklch(0.75 0.16 149);
+  --event-red: oklch(0.75 0.16 27);
+  --event-yellow: oklch(0.75 0.16 96);
+  --event-cyan: oklch(0.75 0.16 209);
+  --event-orange: oklch(0.75 0.16 52);
+  --event-indigo: oklch(0.75 0.16 282);
+  --event-purple: oklch(0.75 0.16 305);
+  --event-teal: oklch(0.75 0.16 175);
+  --event-amber: oklch(0.75 0.16 75);
+  --event-sky: oklch(0.75 0.16 232);
+
+  --chip-l: 0.75;
+  --chip-c: 0.18;
+
+  --surface-sunken: oklch(0.145 0 0);
+
+  --table-header-bg: oklch(0.216 0 0);
+  --table-row-hover: oklch(0.24 0 0);
+
+  --calendar-indicator-filter: invert(1) hue-rotate(180deg);
+
+  --sidebar: oklch(0.216 0 0);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: oklch(0.68 0.16 258);
+  --sidebar-primary-foreground: oklch(0.17 0 0);
+  --sidebar-accent: oklch(0.26 0 0);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(0.31 0 0);
+  --sidebar-ring: oklch(0.68 0.16 258);
+
+  --chart-1: oklch(0.68 0.16 258);
+  --chart-2: oklch(0.8 0.14 65);
+  --chart-3: oklch(0.72 0.14 162);
+  --chart-4: oklch(0.7 0.17 300);
+  --chart-5: oklch(0.7 0.19 17);
+}

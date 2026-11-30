@@ -1,0 +1,23 @@
+export const enReportRuns = {
+  resultTitle: 'Report result',
+  openWindow: 'Open in new window',
+  runTemplate: 'Run “{{name}}”',
+  from: 'From',
+  to: 'To',
+  rows: 'Rows',
+  rowCount: '{{count}} rows',
+  generatedAt: 'Generated at',
+  trigger: 'Trigger',
+  requestedBy: 'Requested by',
+  runs: 'Runs',
+  runDuration: '{{seconds}} s',
+  viewResult: 'View result',
+  rerun: 'Re-run with same parameters',
+  resultExpired: 'This result has expired. Re-run with the same parameters to generate it again.',
+  resultRestricted: 'You do not have access to the vehicle scope of this result.',
+  resultLimited:
+    'Results were limited. {{count}} records matched; narrow the period or filters to see the rest.',
+  runLoadFailed: 'Could not load the report run',
+  runStatus: { QUEUED: 'Queued', RUNNING: 'Running', SUCCEEDED: 'Succeeded', FAILED: 'Failed' },
+  triggers: { MANUAL: 'Manual', SCHEDULE: 'Scheduled', API: 'API' },
+};

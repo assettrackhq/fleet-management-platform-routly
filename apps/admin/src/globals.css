@@ -1,0 +1,21 @@
+/*
+ * The console's stylesheet: the product's, minus the layer that tames MapLibre.
+ *
+ * Both apps import the same files from the design-system packages, so the
+ * console cannot drift from the product. With a token mapping of its own and
+ * no type scale at all, the console rendered at the browser's 16px default
+ * beside a product set in 14px.
+ */
+@import 'tailwindcss';
+@import '@routly/tokens/tokens.css';
+@import '@routly/tokens/themes.css';
+@import '@routly/tokens/elevation.css';
+@import '@routly/ui/theme.css';
+@import '@routly/ui/calendar.css';
+@import '@routly/ui/base.css';
+
+@source './**/*.{js,ts,jsx,tsx}';
+/* The shared components live outside this app, so Tailwind must be told. */
+@source '../../../packages/ui/src/**/*.{ts,tsx}';
+
+@custom-variant dark (&:is(.dark *));

@@ -1,0 +1,10 @@
+{
+  "extends": "@docusaurus/tsconfig",
+  "compilerOptions": {
+    "ignoreDeprecations": "6.0",
+    "strict": true,
+    "types": ["@docusaurus/module-type-aliases"]
+  },
+  "include": ["*.ts", "src"],
+  "exclude": ["build", ".docusaurus"]
+}

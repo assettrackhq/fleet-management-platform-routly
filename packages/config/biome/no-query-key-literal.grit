@@ -1,0 +1,12 @@
+// A query key written out at the call site is a second copy of a name the
+// resource's other hooks must repeat exactly: a mutation that invalidates a
+// slightly different literal leaves stale screens behind, and nobody can find
+// what invalidates what (#436). Keys come from a factory (`vehicleKeys.list()`,
+// `lib/queryKeys.ts`), which is where an array literal is allowed to live.
+
+language js
+
+`queryKey: $key` as $hit where {
+  $key <: JsArrayExpression(),
+  register_diagnostic(span=$hit, message="Build the query key with a key factory (hooks/*Keys, lib/queryKeys.ts), not an array literal.", severity="error")
+}

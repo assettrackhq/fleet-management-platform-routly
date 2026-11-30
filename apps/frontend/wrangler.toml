@@ -1,0 +1,32 @@
+# ABOUTME: Cloudflare Pages configuration for the public demo at demo.routly.app
+# ABOUTME: Defines the project name and the build output directory
+
+# The demo is the same frontend built with `--mode demo`: `VITE_DEMO=true` turns
+# on the MSW mock layer and blanks `VITE_API_URL`, so every request is answered
+# from seeded fixtures in the browser and nothing reaches a backend.
+#
+# It is published by .github/workflows/demo.yml on every push to main that
+# touches the frontend or a package it imports. It used to be deployed by hand,
+# which is why it sat twelve frontend commits behind main: nothing rebuilt it
+# when the app changed, and a demo nobody rebuilds is a demo that shows the
+# product as it was.
+#
+# The workflow needs two repository secrets, CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID, and the token needs `Cloudflare Pages: Edit` on the
+# account that owns this project.
+#
+# Building `@routly/shared` is not enough, whatever an earlier version of this
+# comment said. `@routly/mocks` and `@routly/tokens` also resolve to a built
+# `dist`, and mocks is the demo's entire data layer, so both the workflow and
+# `pnpm deploy:demo` build every dependency the frontend has.
+#
+# `pnpm deploy:demo` remains as a manual escape hatch. It pins the same wrangler
+# version the workflow does; move them together.
+#
+# The custom domain demo.routly.app is attached to this project's production
+# deployment in the dashboard, not from here, which is why both paths deploy
+# with `--branch=main`.
+
+name = "routly-demo"
+compatibility_date = "2026-08-16"
+pages_build_output_dir = "dist"

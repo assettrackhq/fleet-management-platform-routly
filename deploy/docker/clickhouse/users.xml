@@ -1,0 +1,45 @@
+<clickhouse>
+  <!--
+    A network ACL for the built-in `default` account, and nothing else.
+
+    MOUNT THIS ONLY WHERE `default` STILL EXISTS. It adds `<networks>` to that
+    account; it does not declare one of the authentication elements ClickHouse
+    requires, because something else is expected to have done so. Mount it where
+    nothing has, and the server does not start:
+
+      Code: 36. DB::Exception: Either 'password' or 'password_sha256_hex' or ...
+      or 'no_password' ... must be specified for user default
+
+    The image's entrypoint deletes the account — it writes
+    `<default remove="remove"/>` into users.d/default-user.xml — whenever any of
+    CLICKHOUSE_USER is not `default`, CLICKHOUSE_PASSWORD is set, or
+    CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT is not 0. Files in users.d load
+    alphabetically, so default-user.xml is merged before this one and this one
+    then puts `default` back with no way to authenticate as it.
+
+    So this is mounted in docker-compose.dev.yml and nowhere else, which is also
+    the only place it is needed: development is the only compose file that
+    publishes 8123 and 9000 to the host, and it runs CLICKHOUSE_USER=default
+    with an empty password, so all three conditions above are false, the image
+    leaves its own `<password></password>` in place, and this file narrows where
+    that account can be reached from.
+
+    Production has no use for it. With CLICKHOUSE_USER=routly the account is
+    gone rather than restricted, which is the stronger of the two, and the port
+    is not published at all.
+  -->
+  <users>
+    <default>
+      <networks>
+        <ip>::1</ip>
+        <ip>127.0.0.1</ip>
+        <ip>10.0.0.0/8</ip>
+        <ip>172.16.0.0/12</ip>
+        <ip>192.168.0.0/16</ip>
+        <ip>fd00::/8</ip>
+      </networks>
+      <!-- No account management from the application's account. -->
+      <access_management>0</access_management>
+    </default>
+  </users>
+</clickhouse>

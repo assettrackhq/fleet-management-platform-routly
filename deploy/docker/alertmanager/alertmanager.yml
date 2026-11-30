@@ -1,0 +1,70 @@
+# Alertmanager — the delivery half of the alerting path.
+#
+# `docker/loki/loki-config.yml` has pointed its ruler at http://alertmanager:9093
+# since the observability stack was written, but this service was never added to
+# the compose file, so every alert Loki evaluated went nowhere.
+#
+# Alertmanager does NOT expand environment variables in this file. The SMTP
+# values below have to be edited here, by hand, and they are the same ones the
+# app itself uses in .env (SMTP_HOST, SMTP_PORT, SMTP_USER, ...).
+#
+# After editing, verify delivery — do not assume it works:
+#   docker compose -f docker-compose.prod.yml --profile observability \
+#     exec alertmanager amtool --alertmanager.url=http://localhost:9093 \
+#     alert add TestAlert severity=critical --annotation=summary="delivery test"
+
+global:
+  resolve_timeout: 5m
+  smtp_from: routly@example.com
+  smtp_smarthost: smtp.example.com:587
+  smtp_auth_username: routly@example.com
+  # Left as a placeholder so an unconfigured stack is obviously unconfigured.
+  # Alertmanager also reads the password from a file, which keeps it out of a
+  # world-readable config in the repository — mount a secret and swap the two
+  # lines:
+  #   smtp_auth_password_file: /run/secrets/smtp_password
+  smtp_auth_password: change_me
+  smtp_require_tls: true
+
+route:
+  receiver: ops
+  group_by: ['alertname', 'component']
+  group_wait: 30s
+  group_interval: 5m
+  # Deliberately short. An unacknowledged outage should keep arriving in the
+  # inbox: the failure this stack exists to catch is silence, which nothing
+  # else reports.
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: ops-critical
+      group_wait: 10s
+      repeat_interval: 1h
+
+receivers:
+  - name: ops
+    email_configs:
+      - to: ops@example.com
+        send_resolved: true
+
+  - name: ops-critical
+    email_configs:
+      - to: ops@example.com
+        send_resolved: true
+        headers:
+          Subject: '[CRITICAL] {{ .CommonAnnotations.summary }}'
+
+inhibit_rules:
+  # A database that is unreachable makes the telemetry writes fail by
+  # definition; page about the cause, not the symptom.
+  #
+  # No `equal:` on purpose. The two alerts come from one Loki ruler over one
+  # deployment and carry no label in common to match on — DatabaseErrors has no
+  # `component`. Add `equal: ['instance']` the day a second deployment reports
+  # into this Alertmanager, or one deployment's database will silence the
+  # other's write failures.
+  - source_matchers:
+      - alertname="DatabaseErrors"
+    target_matchers:
+      - alertname="TelemetryStorageErrors"

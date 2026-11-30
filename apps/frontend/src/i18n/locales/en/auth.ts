@@ -1,0 +1,41 @@
+import type { RuAuth } from '../ru/auth.js';
+
+export const enAuth: RuAuth = {
+  auth: {
+    signIn: 'Sign in',
+    welcome: 'Welcome to Routly',
+    subtitle: 'Sign in to see your fleet on the map and in reports.',
+    email: 'Email',
+    password: 'Password',
+    submit: 'Sign in',
+    submitting: 'Signing in…',
+    or: 'or',
+    ssoSubmit: 'Continue with {{name}}',
+    ssoFailed: 'Could not start sign-in with the provider',
+    failed: 'Could not sign in',
+    signOutFailed: 'Could not sign out',
+    sessionExpired: 'Your session has expired. Sign in again.',
+    serverUnreachable: 'Cannot reach the server',
+    serverUnreachableHint:
+      'Check your connection and try again. If this is a new installation, check the API address.',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    emailRequired: 'Enter your email',
+    emailInvalid: 'That does not look like an email address',
+    passwordRequired: 'Enter your password',
+    passwordTooShort: 'Passwords are at least 8 characters',
+    inviteOnly: 'Accounts are created by your administrator. Contact them for access.',
+    forbiddenDescription: 'This section is limited to administrators. Ask yours if you need it.',
+    needHelp: 'Need help?',
+    developedBy: 'by Asset Track',
+    secureAccess: 'Secure access',
+    tagline: 'Fleet management, simplified.',
+    live: 'Live',
+    pages: {
+      map: 'Map',
+      trips: 'Trips',
+      fuel: 'Fuel',
+      reports: 'Reports',
+    },
+  },
+};

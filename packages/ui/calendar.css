@@ -1,0 +1,95 @@
+/*
+ * Range and selection colours for the shared Calendar.
+ *
+ * react-day-picker puts `range_start`, `range_middle`, `range_end` and
+ * `selected` on the day *cell*, while the thing that has to change colour is
+ * the button inside it. A descendant selector says that in one place; the
+ * alternative is computing a class for every day the grid renders.
+ *
+ * Two classes beat a Tailwind utility on specificity, so nothing here needs
+ * `!important` — the component's own `hover:` utilities still apply where these
+ * rules do not paint.
+ *
+ * Imported by each app's stylesheet, not by the component: a package that
+ * imports CSS forces every consumer to have a bundler that handles it.
+ */
+
+.rdp-selected .rdp-day_button,
+.rdp-range_start .rdp-day_button,
+.rdp-range_end .rdp-day_button {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.rdp-selected .rdp-day_button:hover,
+.rdp-range_start .rdp-day_button:hover,
+.rdp-range_end .rdp-day_button:hover {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/*
+ * The days between the two ends are a continuous band, so the cell carries the
+ * fill and the button stays transparent — a round button per day would read as
+ * a row of separate selections rather than one range.
+ */
+.rdp-range_middle {
+  background-color: color-mix(in oklch, var(--primary) 14%, transparent);
+}
+
+.rdp-range_middle .rdp-day_button {
+  background-color: transparent;
+  color: var(--foreground);
+  border-radius: 0;
+}
+
+.rdp-range_middle .rdp-day_button:hover {
+  background-color: color-mix(in oklch, var(--primary) 24%, transparent);
+}
+
+/* The band is squared off where it meets a round end, so the two join up. */
+.rdp-range_start:not(.rdp-range_end) {
+  background: linear-gradient(
+    to right,
+    transparent 50%,
+    color-mix(in oklch, var(--primary) 14%, transparent) 50%
+  );
+}
+
+.rdp-range_end:not(.rdp-range_start) {
+  background: linear-gradient(
+    to left,
+    transparent 50%,
+    color-mix(in oklch, var(--primary) 14%, transparent) 50%
+  );
+}
+
+/* A range of one day is a single circle, not a half-painted cell. */
+.rdp-range_start.rdp-range_end {
+  background: none;
+}
+
+/*
+ * Today.
+ *
+ * The marker has to sit on the button, not the cell: the button sets its own
+ * `text-foreground`, which beats anything inherited, so styling the cell left
+ * today looking like every other day.
+ */
+.rdp-today .rdp-day_button {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* Except when it is chosen — then it is already painted, and primary on primary
+   would be invisible. */
+.rdp-today.rdp-selected .rdp-day_button,
+.rdp-today.rdp-range_start .rdp-day_button,
+.rdp-today.rdp-range_end .rdp-day_button,
+.rdp-today.rdp-range_middle .rdp-day_button {
+  color: var(--primary-foreground);
+}
+
+.rdp-today.rdp-range_middle .rdp-day_button {
+  color: var(--foreground);
+}

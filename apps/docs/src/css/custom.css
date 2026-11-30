@@ -1,0 +1,117 @@
+/*
+ * The Routly look, mapped onto Docusaurus.
+ *
+ * Every colour below is a `var(--token)` from `@routly/tokens`; nothing is a
+ * hex. This file loads after Infima, and `:root` ties with Infima's own
+ * `:root` and `[data-theme='dark']` blocks, so the later declaration wins.
+ * `src/plugins/tokensDarkBridge.ts` re-points the tokens' `.dark` block at
+ * `html[data-theme='dark']`, so the same values answer to Docusaurus's toggle.
+ *
+ * `layout.css` draws the navbar, sidebar and footer; `content.css` the page.
+ */
+@import '@routly/tokens/tokens.css';
+@import '@routly/tokens/elevation.css';
+
+:root {
+  /* The product's stacks, from `@routly/ui/theme.css`. Inter is named, not
+     bundled: without it the face is the platform's own, as in the web app. */
+  --ifm-font-family-base: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ifm-font-family-monospace:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  /* The app sets body at 14px; reading prose wants the 15px "card title" step. */
+  --ifm-font-size-base: 0.9375rem;
+  --ifm-line-height-base: 1.65;
+  --ifm-font-weight-semibold: 600;
+  --ifm-font-weight-bold: 600;
+  --ifm-code-font-size: 88%;
+
+  /* Surfaces: a white card ground for reading; the grey page is the footer. */
+  --ifm-background-color: var(--card);
+  --ifm-background-surface-color: var(--card);
+  --ifm-font-color-base: var(--foreground);
+  --ifm-font-color-secondary: var(--muted-foreground);
+  --ifm-color-content: var(--foreground);
+  --ifm-color-content-secondary: var(--muted-foreground);
+  --ifm-color-content-inverse: var(--background);
+  --ifm-heading-color: var(--foreground);
+
+  /* Brand: the accent is the product's one hue, so it is the primary here. */
+  --ifm-color-primary: var(--accent);
+  --ifm-color-primary-dark: color-mix(in oklch, var(--accent) 92%, black);
+  --ifm-color-primary-darker: color-mix(in oklch, var(--accent) 84%, black);
+  --ifm-color-primary-darkest: color-mix(in oklch, var(--accent) 68%, black);
+  --ifm-color-primary-light: color-mix(in oklch, var(--accent) 88%, white);
+  --ifm-color-primary-lighter: color-mix(in oklch, var(--accent) 76%, white);
+  --ifm-color-primary-lightest: color-mix(in oklch, var(--accent) 56%, white);
+  --ifm-color-primary-contrast-background: color-mix(in oklch, var(--accent) 12%, var(--card));
+  --ifm-color-primary-contrast-foreground: var(--foreground);
+  --ifm-link-color: var(--accent);
+  --ifm-link-hover-color: color-mix(in oklch, var(--accent) 78%, var(--foreground));
+  --ifm-link-decoration: none;
+  --ifm-link-hover-decoration: underline;
+
+  /* Greys: the foreground diluted into the card, so both modes follow. */
+  --ifm-color-emphasis-0: var(--card);
+  --ifm-color-emphasis-100: var(--muted);
+  --ifm-color-emphasis-200: var(--border);
+  --ifm-color-emphasis-300: var(--input);
+  --ifm-color-emphasis-400: color-mix(in oklch, var(--foreground) 32%, var(--card));
+  --ifm-color-emphasis-500: color-mix(in oklch, var(--foreground) 48%, var(--card));
+  --ifm-color-emphasis-600: var(--muted-foreground);
+  --ifm-color-emphasis-700: color-mix(in oklch, var(--foreground) 76%, var(--card));
+  --ifm-color-emphasis-800: color-mix(in oklch, var(--foreground) 88%, var(--card));
+  --ifm-color-emphasis-900: var(--foreground);
+  --ifm-color-emphasis-1000: var(--foreground);
+  --ifm-hover-overlay: color-mix(in oklch, var(--foreground) 5%, transparent);
+
+  /* Signal colours drive the admonitions: a 12% wash behind the text, as a chip. */
+  --ifm-color-info: var(--info);
+  --ifm-color-success: var(--success);
+  --ifm-color-warning: var(--warning);
+  --ifm-color-danger: var(--error);
+  --ifm-color-secondary: var(--muted-foreground);
+  --ifm-color-info-dark: color-mix(in oklch, var(--info) 90%, black);
+  --ifm-color-success-dark: color-mix(in oklch, var(--success) 90%, black);
+  --ifm-color-warning-dark: color-mix(in oklch, var(--warning) 90%, black);
+  --ifm-color-danger-dark: color-mix(in oklch, var(--error) 90%, black);
+  --ifm-color-secondary-dark: color-mix(in oklch, var(--muted-foreground) 90%, black);
+  --ifm-color-info-contrast-background: color-mix(in oklch, var(--info) 12%, var(--card));
+  --ifm-color-success-contrast-background: color-mix(in oklch, var(--success) 12%, var(--card));
+  --ifm-color-warning-contrast-background: color-mix(in oklch, var(--warning) 12%, var(--card));
+  --ifm-color-danger-contrast-background: color-mix(in oklch, var(--error) 12%, var(--card));
+  --ifm-color-secondary-contrast-background: color-mix(in oklch, var(--muted-foreground) 12%, var(--card));
+  --ifm-color-info-contrast-foreground: var(--foreground);
+  --ifm-color-success-contrast-foreground: var(--foreground);
+  --ifm-color-warning-contrast-foreground: var(--foreground);
+  --ifm-color-danger-contrast-foreground: var(--foreground);
+  --ifm-color-secondary-contrast-foreground: var(--foreground);
+
+  /* Shape: the radius ladder (8 / 12 / 16 px) derived from `--radius`. */
+  --ifm-global-radius: var(--radius);
+  --ifm-code-border-radius: calc(var(--radius) - 4px);
+  --ifm-pre-border-radius: var(--radius);
+  --ifm-card-border-radius: var(--radius);
+  --ifm-alert-border-radius: var(--radius);
+  --ifm-pagination-nav-border-radius: var(--radius);
+  --ifm-button-border-radius: 999px;
+  --ifm-global-shadow-lw: var(--elevation-1);
+  --ifm-global-shadow-md: var(--elevation-2);
+  --ifm-global-shadow-tl: var(--elevation-3);
+  --ifm-scrollbar-thumb-background-color: color-mix(in oklch, var(--foreground) 18%, transparent);
+  --ifm-scrollbar-thumb-hover-background-color: color-mix(in oklch, var(--foreground) 30%, transparent);
+
+  /* Tables sit straight on the card: no header band, a light row hover. */
+  --ifm-table-background: transparent;
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-head-background: var(--table-header-bg);
+  --ifm-table-head-color: var(--muted-foreground);
+  --ifm-table-border-color: var(--border);
+  --ifm-table-cell-padding: 0.625rem 0.75rem;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  /* Inter's open digits, as the app sets them. Tabular figures are kept for tables. */
+  font-feature-settings: 'cv02', 'cv03', 'cv04';
+}

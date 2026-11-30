@@ -1,0 +1,8 @@
+{
+  "label": "Admin console",
+  "position": 6,
+  "link": {
+    "type": "generated-index",
+    "description": "The SUPER_ADMIN console for the people who run the platform."
+  }
+}

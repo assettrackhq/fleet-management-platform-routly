@@ -1,0 +1,17 @@
+// rounded-full on something with horizontal padding is a lozenge, not a circle.
+// It stays legal on anything sized square (avatars, dots, spinners, knobs).
+// Each string or template fragment is read on its own, so padding in a
+// different cn() argument slips through; that is the price of no type info.
+
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $lit where {
+  $lit <: r"(?s).*\brounded-full\b.*",
+  $lit <: r"(?s).*(?:^|[\s'\"`])px-.*",
+  not $lit <: r"(?s).*(?:^|[\s'\"`])size-.*",
+  register_diagnostic(span=$lit, message="rounded-full on a padded element draws a lozenge. Use rounded-md, or size it square if it really is a circle.", severity="warn")
+}

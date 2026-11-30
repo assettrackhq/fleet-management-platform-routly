@@ -1,0 +1,15 @@
+// `process.env.TZ = undefined` stores the string "undefined", which Node reads
+// as UTC, so every later test in the worker ran in UTC whatever the machine's
+// zone (#179). Tests set the zone with vi.stubEnv('TZ', …) and restore it with
+// vi.unstubAllEnvs(), which deletes the variable when it was never set.
+
+language js
+
+or {
+  `process.env.TZ = $_`,
+  `process.env["TZ"] = $_`,
+  `delete process.env.TZ`,
+  `delete process.env["TZ"]`
+} as $hit where {
+  register_diagnostic(span=$hit, message="Set the zone with vi.stubEnv('TZ', zone) and restore it with vi.unstubAllEnvs(). Assigning undefined stores the string 'undefined', which Node reads as UTC.", severity="error")
+}

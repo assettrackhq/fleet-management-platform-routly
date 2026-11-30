@@ -1,0 +1,66 @@
+/*
+ * Page chrome: table of contents, breadcrumbs, pagination, footer, touch targets.
+ * Split from layout.css, which keeps the navbar and the sidebar; loaded right
+ * after it, so the cascade is the same as when they were one file.
+ */
+.table-of-contents__link {
+  font-size: 0.8125rem;
+}
+
+.table-of-contents__link--active {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.breadcrumbs__link {
+  border-radius: var(--radius);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.pagination-nav__link {
+  border: 1px solid var(--border);
+  box-shadow: var(--elevation-1);
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--accent);
+  box-shadow: var(--elevation-2);
+}
+
+.pagination-nav__sublabel {
+  font-size: 0.75rem;
+}
+
+.footer {
+  border-top: 1px solid var(--border);
+}
+
+.footer__copyright {
+  font-size: 0.75rem;
+}
+
+.footer__link-item {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* A touch floor, as `base.css` sets one for the app. */
+@media (pointer: coarse) {
+  .menu__link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* Above Infima's mobile breakpoint only: below it the navbar links are hidden
+   in favour of the drawer, and a `display` here would bring them back. */
+@media (pointer: coarse) and (min-width: 997px) {
+  .navbar__link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}

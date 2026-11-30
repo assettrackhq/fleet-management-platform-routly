@@ -1,0 +1,45 @@
+# Nightly backup for a Routly deployment.
+#
+# Install (as root), editing the two paths to match where the repository sits:
+#   cp scripts/systemd/routly-backup.* /etc/systemd/system/
+#   systemctl daemon-reload
+#   systemctl enable --now routly-backup.timer
+#
+# Check it: `systemctl list-timers routly-backup`, and the last run with
+# `journalctl -u routly-backup -n 50`. The script logs to stderr, which is
+# where journald picks it up.
+
+[Unit]
+Description=Routly database backup
+# Wants the stack up: in docker mode backup.sh runs pg_dump inside the postgres
+# container, and a stopped container is a backup that silently does not happen.
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/routly
+ExecStart=/opt/routly/scripts/backup.sh --with-clickhouse
+
+# Reads POSTGRES_PASSWORD and the rest from the deployment's own .env, the same
+# file docker compose reads. backup.sh also loads it, so this line is belt and
+# braces for a unit that overrides WorkingDirectory.
+EnvironmentFile=-/opt/routly/deploy/.env
+EnvironmentFile=-/opt/routly/.env
+Environment=BACKUP_DIR=/var/backups/routly
+Environment=BACKUP_RETENTION_DAYS=14
+
+# Offsite, if you have somewhere to put it. Without this the archives sit on
+# the same disk as the database they are protecting, which covers a mistake
+# but not a fire.
+# Environment=BACKUP_REMOTE=s3://your-bucket/routly
+
+# At rest, if the backup leaves the machine. gpg must have the public key in
+# root's keyring: `gpg --import backup-key.pub`.
+# Environment=BACKUP_GPG_RECIPIENT=backups@your-company.com
+
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

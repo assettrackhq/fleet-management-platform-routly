@@ -1,0 +1,8 @@
+{
+  "label": "Mobile app",
+  "position": 7,
+  "link": {
+    "type": "generated-index",
+    "description": "The Expo app: what it does, how to run it and how to ship it."
+  }
+}

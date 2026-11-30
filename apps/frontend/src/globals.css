@@ -1,0 +1,23 @@
+/*
+ * The stylesheet, in layers.
+ *
+ * Everything but `vendor.css` and the `@source` lines below now lives in the
+ * design-system packages, because the admin console renders the same product
+ * and had grown a second, older copy of all of it. `@routly/tokens` holds the
+ * values, `@routly/ui/theme.css` turns them into utilities, and
+ * `@routly/ui/base.css` is the ground they are drawn on.
+ */
+@import 'tailwindcss';
+@import '@routly/tokens/tokens.css';
+@import '@routly/tokens/themes.css';
+@import '@routly/tokens/elevation.css';
+@import '@routly/ui/theme.css';
+@import '@routly/ui/calendar.css';
+@import '@routly/ui/base.css';
+@import './styles/vendor.css';
+
+@source './**/*.{js,ts,jsx,tsx}';
+/* The shared components live outside this app, so Tailwind must be told. */
+@source '../../../packages/ui/src/**/*.{ts,tsx}';
+
+@custom-variant dark (&:is(.dark *));

@@ -1,0 +1,14 @@
+// globals.css aliases every step of Tailwind's radius scale onto one --radius,
+// so only an arbitrary value can bring back mismatched corners: three
+// rounded-[28px] on the sign-in page once made it read as a different app.
+
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsxString(),
+  JsTemplateChunkElement()
+} as $lit where {
+  $lit <: r"(?s).*\brounded(?:-[a-z]+)?-\[.*",
+  register_diagnostic(span=$lit, message="Use rounded-md. An arbitrary radius bypasses the theme; the app has exactly one corner (see --radius in globals.css).", severity="warn")
+}

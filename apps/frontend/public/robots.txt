@@ -1,0 +1,18 @@
+# ABOUTME: Keeps demo.routly.app out of search while still letting crawlers in to see the noindex.
+# ABOUTME: Without this file the SPA fallback answered /robots.txt with index.html and a 200.
+
+# This host serves the demo build of the application. To a crawler it is an
+# empty shell: every route is rendered by JavaScript, and `_redirects` answers
+# any path at all with index.html and a 200, so there is no limit to the URLs
+# that can be invented here. Google indexed it anyway and it began taking the
+# few clicks routly.app earns — two of the property's four in Aug-Sep 2026.
+#
+# The exclusion is done with `X-Robots-Tag: noindex` in `_headers`, NOT with a
+# Disallow here, and the difference matters. Disallow blocks the fetch, so a
+# crawler never reads the noindex, and pages already in the index stay there as
+# bare URLs indefinitely. Letting the crawl through is what gets them dropped.
+#
+# Once Search Console shows no demo.routly.app URLs left in the index, a
+# `Disallow: /` can replace this to save the crawl budget. Not before.
+User-agent: *
+Allow: /

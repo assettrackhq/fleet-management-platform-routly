@@ -1,0 +1,200 @@
+name: Infrastructure
+
+# The two checks of what a deployment is made of rather than of the code: do
+# the container images still build, and does a backup still restore. They were
+# jobs in ci.yml and ran on every push — three image builds and a Postgres plus
+# ClickHouse drill for a commit that changed a button label — on an account
+# whose Actions minutes have already run out once.
+#
+# Run by hand: before a release, after touching a Dockerfile, the compose
+# files, scripts/backup.sh or scripts/restore.sh, or a migration. Actions →
+# Infrastructure → Run workflow, or `gh workflow run infra.yml`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The images are the product, for anyone self-hosting it, and until now
+  # nothing built them. `scripts/check-toolchain.sh` above compares the Node
+  # version in the Dockerfiles against .nvmrc, which catches a drifting runtime
+  # and nothing else: a COPY naming a path that moved, a workspace package the
+  # backend image forgot to build, a stage that no longer installs what the next
+  # one needs — all of that surfaced on a server, on the day of a deploy.
+  #
+  # Nothing is pushed anywhere. This job answers one question: does the image
+  # this repository describes still build.
+  images:
+    name: Container images
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # The backend and frontend Dockerfiles copy from `packages/`, so their
+      # context is the workspace root and not their own directory. The nginx one
+      # copies the config sitting beside it.
+      - name: Build the backend image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/backend/Dockerfile
+          push: false
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build the frontend image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/frontend/Dockerfile
+          push: false
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Build the nginx image
+        uses: docker/build-push-action@v7
+        with:
+          context: deploy/docker/nginx
+          file: deploy/docker/nginx/Dockerfile
+          push: false
+          cache-from: type=gha,scope=nginx
+          cache-to: type=gha,mode=max,scope=nginx
+
+  # A backup nobody has ever restored from is a folder of files, not a backup.
+  #
+  # This job runs the real pair: scripts/backup.sh against a migrated database
+  # with rows in it, then `DROP SCHEMA public CASCADE`, then scripts/restore.sh,
+  # then it checks the rows and the migration history came back. Both halves —
+  # Postgres and the ClickHouse telemetry — because the ClickHouse one is the
+  # half that can rot quietly: nothing else in CI touches Native format.
+  backup-restore:
+    name: Backup and restore drill
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: routly
+          POSTGRES_PASSWORD: routly
+          POSTGRES_DB: routly_drill
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U routly"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      clickhouse:
+        image: clickhouse/clickhouse-server:24.8-alpine
+        env:
+          CLICKHOUSE_SKIP_USER_SETUP: 1
+        ports:
+          - 8123:8123
+        options: >-
+          --health-cmd "wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 15s
+    env:
+      DATABASE_URL: postgresql://routly:routly@localhost:5432/routly_drill
+      # The scripts would otherwise look for a compose stack that is not here.
+      BACKUP_PG_MODE: local
+      BACKUP_DIR: /tmp/routly-backups
+      CLICKHOUSE_URL: http://localhost:8123
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ''
+      CLICKHOUSE_DATABASE: routly
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply migrations
+        run: pnpm --filter @routly/backend exec prisma migrate deploy
+
+      - name: Create the ClickHouse schema
+        run: pnpm --filter @routly/backend ch:migrate
+
+      # The client on the runner must speak the server's version or pg_dump
+      # refuses outright. Both are 16 today; this fails loudly if either moves.
+      - name: Check the client and server agree
+        run: |
+          pg_dump --version
+          psql "$DATABASE_URL" -tAc 'SHOW server_version'
+
+      - name: Put something in both databases
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE drill_marker (id int primary key, note text not null);
+          INSERT INTO drill_marker VALUES (1, 'survived the restore');
+          SQL
+          curl -sS --fail --data-binary \
+            "INSERT INTO routly.telemetry (ident, timestamp, lat, lon, speed, course, ignition) VALUES
+             ('drill-1', '2026-09-22 10:00:00.000', 59.33, 18.06, 40, 90, 1),
+             ('drill-1', '2026-09-22 10:00:10.000', 59.34, 18.07, 42, 91, 1)" \
+            "$CLICKHOUSE_URL/"
+
+      - name: Back up
+        run: |
+          archive=$(./scripts/backup.sh --with-clickhouse)
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+          test -f "$archive.sha256" || { echo '::error::no checksum was written'; exit 1; }
+
+      - name: A damaged archive must be refused
+        run: |
+          cp "$ARCHIVE" /tmp/damaged.tar
+          cp "$ARCHIVE.sha256" /tmp/damaged.tar.sha256
+          printf 'corruption' >> /tmp/damaged.tar
+          if ./scripts/restore.sh /tmp/damaged.tar --yes 2>/dev/null; then
+            echo '::error::restore accepted an archive whose checksum does not match'
+            exit 1
+          fi
+
+      - name: Destroy both databases
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c 'DROP SCHEMA public CASCADE' -c 'CREATE SCHEMA public'
+          curl -sS --fail --data-binary 'TRUNCATE TABLE routly.telemetry' "$CLICKHOUSE_URL/"
+
+      - name: Restore
+        run: |
+          # The ClickHouse schema is not in the archive — the dump is rows, and
+          # the tables come from the migration runner. Same order an operator
+          # follows, and the reason restore.sh says so in its help.
+          pnpm --filter @routly/backend ch:migrate
+          ./scripts/restore.sh "$ARCHIVE" --yes --with-clickhouse
+
+      - name: Check what came back
+        run: |
+          note=$(psql "$DATABASE_URL" -tAc "SELECT note FROM drill_marker WHERE id = 1")
+          [ "$note" = 'survived the restore' ] || { echo "::error::marker row is '$note'"; exit 1; }
+
+          # The migration history, so a restored database is one Prisma will
+          # deploy onto rather than one it tries to migrate from scratch.
+          applied=$(psql "$DATABASE_URL" -tAc 'SELECT count(*) FROM _prisma_migrations')
+          [ "$applied" -gt 0 ] || { echo '::error::no migration history in the restore'; exit 1; }
+
+          rows=$(curl -sS --fail --data-binary \
+            'SELECT count() FROM routly.telemetry' "$CLICKHOUSE_URL/" | tr -d '[:space:]')
+          [ "$rows" = '2' ] || { echo "::error::telemetry came back as $rows rows, wanted 2"; exit 1; }
+
+          echo "restored $applied migrations, the marker row and $rows telemetry rows"

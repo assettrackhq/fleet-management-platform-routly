@@ -1,0 +1,79 @@
+{
+  "name": "routly",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source fleet management platform: GPS tracking, trip detection, fuel analytics, geofencing, driver behaviour scoring and event alerting. Self-hosted.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/assettrackhq/fleet-management-platform-routly.git"
+  },
+  "homepage": "https://routly.app",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "lint": "biome lint .",
+    "boundaries": "node scripts/check-boundaries.mjs && node scripts/check-endpoints.mjs && node scripts/check-openapi.mjs && node scripts/check-doc-paths.mjs && node scripts/check-env-example.mjs && node scripts/check-image-scripts.mjs",
+    "knip": "knip",
+    "type-check": "turbo run type-check",
+    "test": "turbo run test",
+    "format": "biome check --write --linter-enabled=false .",
+    "format:check": "biome ci .",
+    "version:set": "node scripts/sync-versions.mjs",
+    "check:toolchain": "bash scripts/check-toolchain.sh",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "record:demo": "node scripts/record-demo.mjs",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "db:generate": "pnpm --filter @routly/backend prisma generate",
+    "db:baseline": "pnpm --filter @routly/backend db:baseline",
+    "db:reset": "pnpm --filter @routly/backend db:reset",
+    "db:deploy": "pnpm --filter @routly/backend prisma migrate deploy",
+    "ch:migrate": "pnpm --filter @routly/backend ch:migrate",
+    "openapi": "pnpm --filter @routly/backend openapi",
+    "openapi:check": "pnpm --filter @routly/backend openapi --check",
+    "sdk:generate": "pnpm --filter @routly/sdk generate",
+    "contract": "pnpm openapi && pnpm sdk:generate",
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
+    "docs:dev": "pnpm --filter @routly/docs start",
+    "docs:build": "pnpm --filter @routly/docs build",
+    "docker:up": "docker compose -f deploy/docker-compose.yml up -d",
+    "docker:down": "docker compose -f deploy/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.15",
+    "knip": "^6.39.0",
+    "playwright": "^1.63.0",
+    "turbo": "^2.11.7",
+    "typescript": "^6.0.3"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=26.0.0 <27.0.0",
+    "pnpm": ">=9.0.0 <10.0.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@types/react": "~19.3.0",
+      "decode-uri-component": "npm:safe-decode-uri-component@1.2.1",
+      "deepmerge-ts": "^8.0.2",
+      "esbuild": "^0.28.1",
+      "mysql2": "^3.23.1",
+      "postcss-selector-parser": "^7.1.6",
+      "seroval": "^1.6.3",
+      "serialize-javascript": "^7.0.5",
+      "seroval-plugins": "^1.6.3",
+      "source-map-js": "^1.2.2",
+      "tinypool": "^2.1.2",
+      "unzipper": "^0.12.5",
+      "typescript": "^6.0.3",
+      "uuid": "^11.1.1"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-86w9-cpqp-85rv",
+        "GHSA-vfj7-8cjw-p6xm"
+      ]
+    }
+  }
+}

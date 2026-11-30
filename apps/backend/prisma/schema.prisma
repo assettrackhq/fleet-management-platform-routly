@@ -1,0 +1,2693 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Prisma 7 no longer reads the connection URL here: the CLI takes it from
+// prisma.config.ts and the client from its driver adapter.
+//
+// Hand-written constraints and partial indexes live in the baseline migration.
+// Each affected model documents its SQL-only invariants.
+
+model Driver {
+  id             String             @id @default(uuid(7)) @map("id") @db.Uuid
+  name           String             @map("name")
+  phone          String?            @map("phone")
+  email          String?            @map("email")
+  licenseNumber  String?            @map("license_number")
+  licenseExpiry  DateTime?          @map("license_expiry") @db.Timestamptz(3)
+  // Driver auto-identification keys (iButton/RFID/driver key from telemetry)
+  driverKey      String?            @map("driver_key")
+  iButtonId      String?            @map("i_button_id")
+  archivedAt     DateTime?          @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organizationId String             @map("organization_id") @db.Uuid
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignments    DriverAssignment[]
+  activities     Activity[]
+
+  @@unique([organizationId, driverKey])
+  @@unique([organizationId, id])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([licenseNumber(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([driverKey(ops: raw("gin_trgm_ops"))], type: Gin)
+  /// Baseline SQL: partial live-row index on (organization_id, name, id) WHERE archived_at IS NULL.
+  @@map("driver")
+}
+
+model Event {
+  /// Baseline SQL: event_bounds_check. Range-partitioned by month on `timestamp` (see
+  /// `scripts/lib/baseline.ts`), so every unique key carries it.
+  organizationId String           @map("organization_id") @db.Uuid
+  id             String           @default(uuid(7)) @map("id") @db.Uuid
+  vehicleId      String           @map("vehicle_id") @db.Uuid
+  type           String           @map("type")
+  timestamp      DateTime         @map("timestamp") @db.Timestamptz(3)
+  endTimestamp   DateTime?        @map("end_timestamp") @db.Timestamptz(3)
+  lat            Float?           @map("lat")
+  lon            Float?           @map("lon")
+  /// The type that raised it, for events of a configured type; null for the built-in ones.
+  eventTypeId    String?          @map("event_type_id") @db.Uuid
+  /// The geofence a crossing, dwell or in-zone speeding event concerns.
+  geofenceId     String?          @map("geofence_id") @db.Uuid
+  /// The tracker that was in the vehicle then.
+  deviceId       String?          @map("device_id") @db.Uuid
+  /// The numeric magnitude: litres for a fuel fill or drain, seconds for an idle, minutes for a dwell.
+  value          Float?           @map("value")
+  data           Json             @default("{}") @map("data")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  // Eco-driving per-event (TRIP_END) score + breakdown (rollups live in ClickHouse)
+  ecoScore       Decimal?         @map("eco_score") @db.Decimal(5, 2)
+  ecoBreakdown   Json?            @map("eco_breakdown")
+  Vehicle        Vehicle          @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Cascade)
+  dedupeKey      String           @default("") @map("dedupe_key")
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  eventType      EventTypeConfig? @relation(fields: [eventTypeId], references: [id], onDelete: SetNull)
+  geofence       Geofence?        @relation(fields: [geofenceId], references: [id], onDelete: SetNull)
+  device         Device?          @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@id([id, timestamp])
+  @@unique([vehicleId, type, timestamp, dedupeKey])
+  /// Five, on a table every telemetry point can append to, so each one has to
+  /// earn the write. `[timestamp]` is the admin's unfiltered feed; the three
+  /// composites are the filtered ones — `[vehicleId, timestamp]` is not covered
+  /// by `[vehicleId, type, timestamp]`, because `type` sits between the two
+  /// columns a range needs adjacent.
+  ///
+  /// There was a sixth on `createdAt`. Nothing has ever ordered or filtered by
+  /// it: every read here dates a row by when the thing happened, not by when we
+  /// wrote it.
+  /// The journal's order, newest first on `(timestamp, id)`: keyset pages read it from the cursor on.
+  /// It also serves the unfiltered feed, so it stands where `[organizationId, timestamp]` did.
+  @@index([organizationId, timestamp(sort: Desc), id(sort: Desc)])
+  @@index([organizationId, type, timestamp])
+  @@index([organizationId, vehicleId, timestamp])
+  @@index([organizationId, vehicleId, type, timestamp])
+  @@index([organizationId, eventTypeId, timestamp(sort: Desc)])
+  @@index([organizationId, geofenceId, timestamp(sort: Desc)])
+  @@index([vehicleId, timestamp(sort: Desc)])
+  @@map("event")
+}
+
+/// Which section of the product an event type belongs to. Decides where its
+/// events show up; a fixed list, not a table somebody edits.
+enum EventDomain {
+  GENERAL
+  TRIPS
+  FUEL
+  ECO_DRIVING
+  MAINTENANCE
+  GEOFENCES
+}
+
+model EventTypeConfig {
+  id               String                     @id @default(uuid(7)) @map("id") @db.Uuid
+  /// Null for the system types every installation ships with; a custom type
+  /// belongs to one organisation and is invisible to the others.
+  organizationId   String?                    @map("organization_id") @db.Uuid
+  domain           EventDomain                @default(GENERAL) @map("domain")
+  name             String                     @map("name")
+  slug             String                     @unique @map("slug")
+  description      String?                    @map("description")
+  triggerType      TriggerType                @map("trigger_type")
+  triggerConfig    Json                       @map("trigger_config")
+  outputConfig     Json                       @default("{}") @map("output_config")
+  /// STATEFUL conditions open/close Activity rows; POINT ones only fire.
+  /// Null means the default for the trigger type (POINT for SENSOR_LEAP).
+  stateMode        String?                    @map("state_mode")
+  /// Display settings validated by the shared DisplayConfig schema:
+  /// showOnMap, showInUnitList, color token, icon, priority, holdMinutes.
+  displayConfig    Json?                      @map("display_config")
+  severity         Severity                   @default(LOW) @map("severity")
+  isSystem         Boolean                    @default(false) @map("is_system")
+  isActive         Boolean                    @default(true) @map("is_active")
+  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  Organization     Organization?              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  DisplayOverrides EventTypeDisplayOverride[]
+  Actions          EventAction[]
+  events           Event[]
+
+  @@index([organizationId])
+  @@index([isActive])
+  @@map("event_type_config")
+}
+
+/// One organization's display of a system (global) event type. Reads merge it
+/// over the global `displayConfig`, which stays the default and is edited by
+/// SUPER_ADMIN only.
+model EventTypeDisplayOverride {
+  id             String          @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  eventTypeId    String          @map("event_type_id") @db.Uuid
+  displayConfig  Json            @map("display_config")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  Organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  EventType      EventTypeConfig @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, eventTypeId])
+  @@index([organizationId, eventTypeId])
+  @@map("event_type_display_override")
+}
+
+model Geofence {
+  id              String                @id @default(uuid(7)) @map("id") @db.Uuid
+  name            String                @map("name")
+  description     String?               @map("description")
+  geometry        Json?                 @map("geometry")
+  centerLat       Float?                @map("center_lat")
+  centerLon       Float?                @map("center_lon")
+  radius          Float?                @map("radius")
+  color           String                @default("#3B82F6") @map("color")
+  isActive        Boolean               @default(true) @map("is_active")
+  alertOnEnter    Boolean               @default(true) @map("alert_on_enter")
+  alertOnExit     Boolean               @default(true) @map("alert_on_exit")
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  activeDays      Int[]                 @default([0, 1, 2, 3, 4, 5, 6]) @map("active_days")
+  activeEndTime   String?               @map("active_end_time")
+  activeStartTime String?               @map("active_start_time")
+  alertMaxDwell   Int?                  @map("alert_max_dwell")
+  alertMinDwell   Int?                  @map("alert_min_dwell")
+  applyToAll      Boolean               @default(true) @map("apply_to_all")
+  groupId         String?               @map("group_id") @db.Uuid
+  speedLimit      Int?                  @map("speed_limit")
+  organizationId  String                @map("organization_id") @db.Uuid
+  type            GeofenceType          @default(POLYGON) @map("type")
+  category        GeofenceCategory      @default(CUSTOM) @map("category")
+  GeofenceGroup   GeofenceGroup?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  Organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  events          Event[]
+  vehicleLinks    GeofenceVehicle[]
+  actionTargets   EventActionGeofence[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, category])
+  @@index([organizationId, groupId])
+  @@index([organizationId])
+  @@map("geofence")
+}
+
+/// The vehicles a zone applies to when it is not for every vehicle.
+model GeofenceVehicle {
+  organizationId String       @map("organization_id") @db.Uuid
+  geofenceId     String       @map("geofence_id") @db.Uuid
+  vehicleId      String       @map("vehicle_id") @db.Uuid
+  Geofence       Geofence     @relation(fields: [organizationId, geofenceId], references: [organizationId, id], onDelete: Cascade)
+  Vehicle        Vehicle      @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Cascade)
+  Organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([geofenceId, vehicleId])
+  @@index([organizationId, vehicleId])
+  @@map("geofence_vehicle")
+}
+
+model GeofenceGroup {
+  id             String       @id @default(uuid(7)) @map("id") @db.Uuid
+  name           String       @map("name")
+  description    String?      @map("description")
+  color          String       @default("#6B7280") @map("color")
+  isActive       Boolean      @default(true) @map("is_active")
+  organizationId String       @map("organization_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  Geofence       Geofence[]
+  Organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@index([organizationId, isActive])
+  @@map("geofence_group")
+}
+
+model Group {
+  id                      String                    @id @default(uuid(7)) @map("id") @db.Uuid
+  name                    String                    @map("name")
+  description             String?                   @map("description")
+  parentId                String?                   @map("parent_id") @db.Uuid
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organizationId          String                    @map("organization_id") @db.Uuid
+  organization            Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  parent                  Group?                    @relation("GroupToGroup", fields: [parentId], references: [id])
+  children                Group[]                   @relation("GroupToGroup")
+  vehicles                Vehicle[]
+  UserGroupGrant          UserGroupGrant[]
+  actionTargets           EventActionGroup[]
+  AnalysisProfile         AnalysisProfile[]
+  MaintenancePlanTemplate MaintenancePlanTemplate[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@index([organizationId, parentId])
+  @@map("group")
+}
+
+/// Range-partitioned by month on `createdAt`.
+model Notification {
+  organizationId  String               @map("organization_id") @db.Uuid
+  id              String               @default(uuid(7)) @map("id") @db.Uuid
+  userId          String               @map("user_id") @db.Uuid
+  type            String               @map("type")
+  title           String               @map("title")
+  message         String               @map("message")
+  severity        NotificationSeverity @default(INFO) @map("severity")
+  vehicleId       String?              @map("vehicle_id") @db.Uuid
+  eventId         String?              @map("event_id")
+  /// When that event happened: the event table is partitioned by it, so a lookup carries it.
+  eventOccurredAt DateTime?            @map("event_occurred_at") @db.Timestamptz(3)
+  data            Json?                @map("data")
+  isRead          Boolean              @default(false) @map("is_read")
+  readAt          DateTime?            @map("read_at") @db.Timestamptz(3)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  User            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([id, createdAt])
+  /// The inbox and the unread count are one user's, newest first.
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@map("notification")
+}
+
+enum CustomFieldEntity {
+  VEHICLE
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  SELECT
+  DATE
+}
+
+model CustomFieldDefinition {
+  /// Baseline SQL: custom_field_definition_key_slug CHECK.
+  id             String            @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  entity         CustomFieldEntity @map("entity")
+  key            String            @map("key")
+  label          String            @map("label")
+  type           CustomFieldType   @map("type")
+  required       Boolean           @default(false) @map("required")
+  options        Json?             @map("options")
+  position       Int               @default(0) @map("position")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([organizationId, entity, key])
+  @@index([organizationId, entity, position])
+  @@map("custom_field_definition")
+}
+
+model Organization {
+  tenantEvent                 Event[]
+  tenantNotification          Notification[]
+  tenantTripExpense           TripExpense[]
+  tripDetails                 TripDetail[]
+  settings                    OrgSetting[]
+  geofenceVehicles            GeofenceVehicle[]
+  eventActionVehicles         EventActionVehicle[]
+  notificationPreferences     NotificationPreference[]
+  eventActionGroups           EventActionGroup[]
+  eventActionGeofences        EventActionGeofence[]
+  tenantUserPreferences       UserPreferences[]
+  tenantDiagnosticCode        DiagnosticCode[]
+  tenantDeviceSecret          DeviceSecret[]
+  tenantSession               Session[]
+  tenantAccount               Account[]
+  tenantWebhookDelivery       WebhookDelivery[]
+  tenantVehicleAccumulator    VehicleAccumulator[]
+  tenantAlertDelivery         AlertDelivery[]
+  tenantDriverAssignment      DriverAssignment[]
+  tenantActivity              Activity[]
+  tenantDeviceToken           DeviceToken[]
+  tenantMaintenanceRecordItem MaintenanceRecordItem[]
+  tenantMaintenanceAttachment MaintenanceAttachment[]
+  tenantReportRunDelivery     ReportRunDelivery[]
+  customFieldDefinitions      CustomFieldDefinition[]
+  id                          String                     @id @default(uuid(7)) @map("id") @db.Uuid
+  name                        String                     @map("name")
+  slug                        String                     @unique @map("slug")
+  isActive                    Boolean                    @default(true) @map("is_active")
+  /// IANA time zone used for scheduled reports.
+  timezone                    String                     @default("UTC") @map("timezone")
+  /// Who sold this customer their fleet. Null for an organisation that predates
+  /// the partner chain, and for the one the platform's own staff belong to.
+  partnerId                   String?                    @map("partner_id") @db.Uuid
+  partner                     Partner?                   @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  createdAt                   DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                   DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  Driver                      Driver[]
+  Geofence                    Geofence[]
+  GeofenceGroup               GeofenceGroup[]
+  Group                       Group[]
+  User                        User[]
+  Vehicle                     Vehicle[]
+  ReportRun                   ReportRun[]
+  ReportTemplate              ReportTemplate[]
+  WebhookSubscription         WebhookSubscription[]
+  UserVehicleGrant            UserVehicleGrant[]
+  UserGroupGrant              UserGroupGrant[]
+  AnalysisProfile             AnalysisProfile[]
+  EventAction                 EventAction[]
+  Alert                       Alert[]
+  KpiCard                     KpiCard[]
+  SensorMapping               SensorMapping[]
+  ApiKey                      ApiKey[]
+  Job                         Job[]
+  MaintenancePlan             MaintenancePlan[]
+  MaintenanceRecord           MaintenanceRecord[]
+  MaintenancePlanTemplate     MaintenancePlanTemplate[]
+  MaintenanceDocumentAlert    MaintenanceDocumentAlert[]
+  DeviceCommand               DeviceCommand[]
+  CommandTemplate             CommandTemplate[]
+  RecordNote                  RecordNote[]
+  EventTypeDisplayOverride    EventTypeDisplayOverride[]
+  EventTypeConfig             EventTypeConfig[]
+  Device                      Device[]
+  DeviceAssignment            DeviceAssignment[]
+  Sensor                      Sensor[]
+
+  @@index([partnerId])
+  @@map("organization")
+}
+
+model ReportTemplate {
+  id             String        @id @default(uuid(7)) @map("id") @db.Uuid
+  name           String        @map("name")
+  description    String?       @map("description")
+  reportType     ReportType    @map("report_type")
+  rowGroupBy     RowGroupBy    @map("row_group_by")
+  eventTypes     String[]      @default([]) @map("event_types")
+  columns        Json          @default("[]") @map("columns")
+  defaultPeriod  String?       @map("default_period")
+  isDefault      Boolean       @default(false) @map("is_default")
+  organizationId String?       @map("organization_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  Organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  config         Json          @default("{}") @map("config")
+  /// Local organisation time: daily:HH:MM, weekly:D:HH:MM, monthly:D:HH:MM.
+  schedule       String?       @map("schedule")
+  recipients     String[]      @default([]) @map("recipients")
+  lastRunAt      DateTime?     @map("last_run_at") @db.Timestamptz(3)
+  lastStatus     String?       @map("last_status")
+  lastError      String?       @map("last_error")
+  createdById    String?       @map("created_by_id") @db.Uuid
+  createdBy      User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  runs ReportRun[]
+
+  @@index([createdById])
+  @@index([organizationId])
+  @@map("report_template")
+}
+
+/// A setting that belongs to one organisation: offline threshold, fuel pricing,
+/// enabled modules, branding, report retention.
+model OrgSetting {
+  organizationId String       @map("organization_id") @db.Uuid
+  key            String       @map("key")
+  value          Json         @map("value")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, key])
+  @@map("org_setting")
+}
+
+/// A deployment-wide setting, the fallback an organisation's own setting overrides.
+model SystemSetting {
+  key       String   @id @map("key")
+  value     Json     @map("value")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("system_setting")
+}
+
+model TripExpense {
+  organizationId String       @map("organization_id") @db.Uuid
+  id             String       @id @default(uuid(7)) @map("id") @db.Uuid
+  type           ExpenseType  @map("type")
+  /// Money, so not a float: a trip's total is the sum of these.
+  amount         Decimal      @map("amount") @db.Decimal(12, 2)
+  currency       String       @default("USD") @map("currency") @db.Char(3)
+  description    String?      @map("description")
+  receiptUrl     String?      @map("receipt_url")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// The trip's activity: a trip is an activity of kind `trip`.
+  activityId     String       @map("activity_id") @db.Uuid
+  Activity       Activity     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, activityId])
+  @@map("trip_expense")
+}
+
+model User {
+  id                      String                   @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId          String                   @map("organization_id") @db.Uuid
+  archivedAt              DateTime?                @map("archived_at") @db.Timestamptz(3)
+  createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  email                   String                   @unique @map("email")
+  name                    String?                  @map("name")
+  role                    UserRole                 @default(USER) @map("role")
+  Notification            Notification[]
+  Organization            Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  UserPreferences         UserPreferences?
+  notificationPreferences NotificationPreference[]
+  // Granular RBAC: per-resource access grants for non-admin users
+  vehicleGrants           UserVehicleGrant[]
+  groupGrants             UserGroupGrant[]
+  reportTemplates         ReportTemplate[]
+  reportRuns              ReportRun[]
+
+  // Better Auth identity fields
+  emailVerified      Boolean             @default(false) @map("email_verified")
+  image              String?             @map("image")
+  banned             Boolean?            @default(false) @map("banned")
+  banReason          String?             @map("ban_reason")
+  banExpires         DateTime?           @map("ban_expires") @db.Timestamptz(3)
+  sessions           Session[]
+  accounts           Account[]
+  deviceTokens       DeviceToken[]
+  apiKeys            ApiKey[]
+  jobs               Job[]
+  // OAuth clients this person registered, and what they granted to agents.
+  oauthClients       OauthClient[]
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
+  oauthConsents      OauthConsent[]
+  /// Baseline SQL: partial live-row index on (organization_id, name, id) WHERE archived_at IS NULL.
+
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@index([organizationId, role])
+  @@map("user")
+}
+
+model UserPreferences {
+  organizationId String       @map("organization_id") @db.Uuid
+  id             String       @id @default(uuid(7)) @map("id") @db.Uuid
+  userId         String       @unique @map("user_id") @db.Uuid
+  language       String       @default("en") @map("language")
+  timezone       String       @default("UTC") @map("timezone")
+  dateFormat     String       @default("DD/MM/YYYY") @map("date_format")
+  timeFormat     String       @default("24h") @map("time_format")
+  distanceUnit   String       @default("km") @map("distance_unit")
+  speedUnit      String       @default("km/h") @map("speed_unit")
+  volumeUnit     String       @default("L") @map("volume_unit")
+  mapStyle       String       @default("auto") @map("map_style")
+  mapZoom        Int          @default(12) @map("map_zoom")
+  /// Where this person has dragged the dashboard cards. The cards themselves
+  /// belong to the organisation; only the arrangement is personal.
+  kpiLayout      Json?        @map("kpi_layout")
+  /// Fleet table columns this person keeps, in their order. Null means all.
+  /// Superseded by tableColumns below; still read as the fleet table's
+  /// fallback so the move loses nobody's arrangement.
+  fleetColumns   Json?        @map("fleet_columns")
+  /// Column keys per record table, keyed by table id. Null per table
+  /// restores its default.
+  tableColumns   Json?        @map("table_columns")
+  /// Where this person has put each screen's blocks, keyed by screen — the
+  /// fuel overview first. Null means every screen keeps its default layout.
+  pageLayouts    Json?        @map("page_layouts")
+  showTraffic    Boolean      @default(false) @map("show_traffic")
+  clusterMarkers Boolean      @default(true) @map("cluster_markers")
+  // Fuel drain is theft and low fuel strands a vehicle; both were producing no
+  // notification at all because the category did not exist.
+  emailDigest    String?      @map("email_digest")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  User           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+enum NotificationCategory {
+  speeding
+  harsh
+  idle
+  geofence
+  trip
+  maintenance
+  fuel
+}
+
+/// One person's choice for one category of notification. A missing row means the
+/// category's default (`services/notifications/preferences.ts`).
+model NotificationPreference {
+  organizationId String               @map("organization_id") @db.Uuid
+  userId         String               @map("user_id") @db.Uuid
+  category       NotificationCategory @map("category")
+  inApp          Boolean              @map("in_app")
+  email          Boolean              @map("email")
+  user           User                 @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, category])
+  @@index([organizationId])
+  @@map("notification_preference")
+}
+
+/// A fault code a unit has reported (#379): one row per code, kept after it
+/// clears so the history of what a van threw survives. `isActive` is whether
+/// the latest message carrying fault codes still lists it.
+model DiagnosticCode {
+  organizationId String       @map("organization_id") @db.Uuid
+  id             String       @id @default(uuid(7)) @map("id") @db.Uuid
+  vehicleId      String       @map("vehicle_id") @db.Uuid
+  /// OBDII or J1939.
+  standard       String       @map("standard")
+  /// P0420, or SPN110/FMI0 for J1939.
+  code           String       @map("code")
+  description    String?      @map("description")
+  firstSeenAt    DateTime     @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt     DateTime     @map("last_seen_at") @db.Timestamptz(3)
+  clearedAt      DateTime?    @map("cleared_at") @db.Timestamptz(3)
+  isActive       Boolean      @default(true) @map("is_active")
+  Vehicle        Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, standard, code])
+  @@index([organizationId, vehicleId, isActive])
+  @@map("diagnostic_code")
+}
+
+model Vehicle {
+  customFields       Json                 @default("{}") @map("custom_fields")
+  id                 String               @id @default(uuid(7)) @map("id") @db.Uuid
+  name               String               @map("name")
+  plateNumber        String               @map("plate_number")
+  brand              String?              @map("brand")
+  model              String?              @map("model")
+  year               Int?                 @map("year")
+  color              String?              @map("color")
+  vin                String?              @map("vin")
+  // Whether this thing has an engine of its own. It decides the status
+  // vocabulary: only a powered asset can be idling, and a container is "at
+  // rest" rather than "parked". See packages/shared/src/telemetry.ts.
+  assetClass         AssetClass           @default(POWERED) @map("asset_class")
+  groupId            String?              @map("group_id") @db.Uuid
+  /// The unit reads its own sensor list (#110, #193), even an empty one, rather
+  /// than the shared tracker mapping. Set by the first sensor write, cleared by
+  /// going back to the mapping. A unit with sensor rows reads them either way.
+  ownSensors         Boolean              @default(false) @map("own_sensors")
+  fuelTankVolume     Float?               @map("fuel_tank_volume")
+  initialMileage     Float?               @map("initial_mileage")
+  speedLimit         Int                  @default(90) @map("speed_limit")
+  archivedAt         DateTime?            @map("archived_at") @db.Timestamptz(3)
+  /// Document expiry: insurance and inspection dates. The reminder tick
+  /// watches them alongside service plans; null means unknown, not expired.
+  insuranceExpiry    DateTime?            @map("insurance_expiry") @db.Timestamptz(3)
+  inspectionExpiry   DateTime?            @map("inspection_expiry") @db.Timestamptz(3)
+  /// The unit's profile (#108): what kind of vehicle it is and what it runs on.
+  vehicleType        VehicleType?         @map("vehicle_type")
+  fuelType           FuelType?            @map("fuel_type")
+  ownershipStatus    OwnershipStatus?     @map("ownership_status")
+  emissionStandard   String?              @map("emission_standard")
+  payloadKg          Float?               @map("payload_kg")
+  grossWeightKg      Int?                 @map("gross_weight_kg")
+  lengthMm           Int?                 @map("length_mm")
+  widthMm            Int?                 @map("width_mm")
+  heightMm           Int?                 @map("height_mm")
+  /// Engine hours at the time the unit was added, as initialMileage is for km.
+  initialEngineHours Float?               @map("initial_engine_hours")
+  registrationExpiry DateTime?            @map("registration_expiry") @db.Timestamptz(3)
+  /// A key from the frontend's icon set; null draws the asset class's default.
+  icon               String?              @map("icon")
+  notes              String?              @map("notes")
+  /// The tracker's SIM number and the date the tracker went in. The tracker's
+  /// password lives in DeviceSecret, so no read of this row carries it.
+  simPhone           String?              @map("sim_phone")
+  deviceInstalledAt  DateTime?            @map("device_installed_at") @db.Timestamptz(3)
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organizationId     String               @map("organization_id") @db.Uuid
+  Event              Event[]
+  DiagnosticCode     DiagnosticCode[]
+  accumulators       VehicleAccumulator[]
+  group              Group?               @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  Organization       Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  geofenceLinks      GeofenceVehicle[]
+  actionTargets      EventActionVehicle[]
+  UserVehicleGrant   UserVehicleGrant[]
+  AnalysisProfile    AnalysisProfile[]
+  Alert              Alert[]
+  driverAssignments  DriverAssignment[]
+  Activity           Activity[]
+  MaintenancePlan    MaintenancePlan[]
+  MaintenanceRecord  MaintenanceRecord[]
+  DeviceCommand      DeviceCommand[]
+  deviceAssignments  DeviceAssignment[]
+  sensors            Sensor[]
+
+  @@unique([organizationId, id])
+  /// Baseline SQL: vehicle_{gross_weight_kg,length_mm,width_mm,height_mm}_positive CHECKs.
+  @@index([customFields(ops: JsonbPathOps)], type: Gin)
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([plateNumber(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([organizationId, groupId])
+  @@index([organizationId, vehicleType])
+  /// Baseline SQL: partial live-row index on (organization_id, name, id) WHERE archived_at IS NULL.
+  @@map("vehicle")
+}
+
+enum AssetClass {
+  POWERED
+  UNPOWERED
+}
+
+/// What kind of vehicle a unit is, for its profile. Not the asset class: a
+/// trailer is UNPOWERED whichever type it is given.
+enum VehicleType {
+  CAR
+  VAN
+  TRUCK
+  BUS
+  TRAILER
+  MACHINERY
+  OTHER
+}
+
+enum OwnershipStatus {
+  OWNED
+  FINANCE_LEASE
+  OPERATING_LEASE
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  LPG
+  CNG
+  ELECTRIC
+  HYBRID
+  OTHER
+}
+
+/// A kind of tracker in the catalogue a SUPER_ADMIN keeps (#109): what it is
+/// and which properties a device of this kind carries. Choosing a type gives a
+/// device those properties empty; nothing is copied from a preset.
+model DeviceType {
+  id             String   @id @default(uuid(7)) @map("id") @db.Uuid
+  vendor         String   @map("vendor")
+  model          String   @map("model")
+  /// The channel protocol, or the tracker family the normalizer knows it by.
+  protocol       String?  @map("protocol")
+  /// `[{ key, label, type: string|number|boolean|enum|secret, required, unit,
+  /// help, options, default }]`, validated by services/devices/propertySchema.
+  propertySchema Json     @default("[]") @map("property_schema")
+  /// Message parameters a device of this type is known to send, as hints for
+  /// the sensor editor: `[{ name, description }]`.
+  parameterHints Json     @default("[]") @map("parameter_hints")
+  /// Sensors a unit with a device of this type starts with (#110):
+  /// `SensorTemplateEntry[]` from @routly/shared. Applying it creates the
+  /// unit's own rows; editing those afterwards leaves the template alone.
+  sensorTemplate Json     @default("[]") @map("sensor_template")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  devices        Device[]
+
+  @@unique([vendor, model])
+  @@map("device_type")
+}
+
+/// One sensor of a unit (#110): a fixed type from @routly/shared, how it is
+/// read from the message (`parameter` + `config`), and a calculation table.
+/// A unit without its own list reads its tracker preset and shared SensorMapping
+/// rows. Its first sensor write stores that shared list; reads never store rows.
+model Sensor {
+  id               String   @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId   String   @map("organization_id") @db.Uuid
+  vehicleId        String   @map("vehicle_id") @db.Uuid
+  /// A key of SENSOR_TYPES. Fixed after creation.
+  type             String   @map("type")
+  /// What expressions call it (`$fuelLevel`). Unique per unit.
+  name             String   @map("name")
+  /// Which one of its type: tank 2, driver slot 2. Unique per unit and type.
+  index            Int      @default(1) @map("index")
+  /// A message parameter, or a formula when config.mode is `virtual`.
+  parameter        String   @map("parameter")
+  unit             String?  @map("unit")
+  /// `[{ x, y }]`: what the device sends → what it means.
+  calculationTable Json     @default("[]") @map("calculation_table")
+  lowerBound       Float?   @map("lower_bound")
+  upperBound       Float?   @map("upper_bound")
+  minValue         Float?   @map("min_value")
+  maxValue         Float?   @map("max_value")
+  smoothing        Int      @default(0) @map("smoothing")
+  validatorId      String?  @map("validator_id") @db.Uuid
+  showInTooltip    Boolean  @default(true) @map("show_in_tooltip")
+  showInTable      Boolean  @default(true) @map("show_in_table")
+  description      String?  @map("description")
+  /// How the reading is taken; see SensorSettingsSchema.
+  config           Json     @default("{}") @map("config")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vehicle      Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  validator    Sensor?      @relation("SensorValidator", fields: [validatorId], references: [id], onDelete: SetNull)
+  validates    Sensor[]     @relation("SensorValidator")
+
+  @@unique([vehicleId, name])
+  @@unique([vehicleId, type, index])
+  @@index([organizationId])
+  @@index([organizationId, validatorId])
+  @@map("sensor")
+}
+
+/// A tracker: one row whether a partner's pool holds it or a customer owns it.
+///
+/// `partnerId` is set for a device that came from a pool, `organizationId` once
+/// a customer has it, and a CHECK in the baseline SQL requires at least one.
+/// Which vehicle it feeds, and when, is `DeviceAssignment`, never a column here.
+model Device {
+  id               String             @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId   String?            @map("organization_id") @db.Uuid
+  partnerId        String?            @map("partner_id") @db.Uuid
+  channelId        String?            @map("channel_id") @db.Uuid
+  deviceTypeId     String?            @map("device_type_id") @db.Uuid
+  /// The IMEI. Unique outright, not per provider: telemetry is keyed by ident
+  /// alone, so two devices sharing one would share one history. Null while the
+  /// provider has no identifier for a box that has never connected.
+  ident            String?            @unique @map("ident")
+  name             String?            @map("name")
+  deviceTypeName   String?            @map("device_type_name")
+  phone            String?            @map("phone")
+  provider         TelemetryProvider? @map("provider")
+  /// The provider's device id; unique inside a partner's pool.
+  providerDeviceId String?            @map("provider_device_id")
+  /// The provider's device configuration verbatim, for the console to show.
+  configuration    Json?              @map("configuration")
+  /// Values of the type's non-secret properties; secrets live in DeviceSecret.
+  properties       Json               @default("{}") @map("properties")
+  installedAt      DateTime?          @map("installed_at") @db.Timestamptz(3)
+  /// When the partner's sync last saw it.
+  syncedAt         DateTime?          @map("synced_at") @db.Timestamptz(3)
+  /// When a pool device went to its customer.
+  allocatedAt      DateTime?          @map("allocated_at") @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Cascade: a device whose organisation goes has no owner left but, at most, a pool the next sync refills.
+  organization     Organization?      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  partner          Partner?           @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  channel          PartnerChannel?    @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  deviceType       DeviceType?        @relation(fields: [deviceTypeId], references: [id], onDelete: SetNull)
+  secrets          DeviceSecret[]
+  assignments      DeviceAssignment[]
+  events           Event[]
+
+  /// Baseline SQL: device_has_owner CHECK (partner_id or organization_id).
+  @@unique([partnerId, providerDeviceId])
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@index([organizationId, deviceTypeId])
+  @@index([partnerId, organizationId])
+  @@index([channelId])
+  @@map("device")
+}
+
+/// Which tracker fed which vehicle, and when. `endedAt` null is the current one.
+///
+/// Telemetry is keyed by ident alone, so after a swap the vehicle's old trips
+/// would draw the new tracker's track. This table is how a read finds the ident
+/// that was installed at the time. Overlaps are impossible: two EXCLUDE
+/// constraints in the baseline SQL, one per device and one per vehicle.
+model DeviceAssignment {
+  id             String       @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  deviceId       String       @map("device_id") @db.Uuid
+  vehicleId      String       @map("vehicle_id") @db.Uuid
+  beganAt        DateTime     @map("began_at") @db.Timestamptz(3)
+  endedAt        DateTime?    @map("ended_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// Plain id, not the tenant pair: a pool device changes owners, and its old
+  /// assignments keep pointing at it.
+  device         Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  vehicle        Vehicle      @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Cascade)
+
+  /// Baseline SQL: device_assignment_bounds CHECK and the two EXCLUDE constraints.
+  @@index([organizationId, vehicleId, beganAt])
+  @@index([organizationId, deviceId, beganAt])
+  @@map("device_assignment")
+}
+
+/// A device's secret property (the tracker password among them), sealed with
+/// lib/crypto/secretBox under the device's scope. A table of its own for the
+/// reason VehicleDeviceSecret was: a secret that is never selected cannot leak
+/// through a read of the device.
+model DeviceSecret {
+  organizationId String       @map("organization_id") @db.Uuid
+  deviceId       String       @map("device_id") @db.Uuid
+  /// The property key; `password` is the tracker's own password.
+  key            String       @map("key")
+  /// `v1.<salt>.<iv>.<tag>.<ciphertext>`.
+  ciphertext     String       @map("ciphertext")
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  device         Device       @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, key])
+  @@map("device_secret")
+}
+
+enum ExpenseType {
+  TOLL
+  PARKING
+  FUEL
+  MEAL
+  OTHER
+}
+
+enum GeofenceCategory {
+  DEPOT
+  WAREHOUSE
+  CUSTOMER
+  WORK_SITE
+  GAS_STATION
+  SERVICE_CENTER
+  REST_AREA
+  NO_GO_ZONE
+  DANGER_ZONE
+  SCHOOL_ZONE
+  TERRITORY
+  CUSTOM
+}
+
+enum GeofenceType {
+  POLYGON
+  CIRCLE
+}
+
+enum NotificationSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum ReportType {
+  OBJECTS
+  EVENTS
+  DRIVING_SCORE
+  VIOLATIONS
+  MAINTENANCE
+}
+
+enum RowGroupBy {
+  VEHICLE
+  VEHICLE_GROUP
+  DRIVER
+  DATE
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TriggerType {
+  THRESHOLD
+  RANGE
+  DURATION
+  GEOFENCE
+  SENSOR_VALUE
+  SENSOR_LEAP
+  DIGITAL_INPUT
+  EXPRESSION
+}
+
+enum TripType {
+  UNCLASSIFIED
+  BUSINESS
+  PERSONAL
+  COMMUTE
+}
+
+enum UserRole {
+  USER
+  MANAGER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  DEADLETTER
+}
+
+model Session {
+  organizationId String   @map("organization_id") @db.Uuid
+  id             String   @id @default(uuid(7)) @map("id") @db.Uuid
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(3)
+  token          String   @map("token")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ipAddress      String?  @map("ip_address")
+  userAgent      String?  @map("user_agent")
+  userId         String   @map("user_id") @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  impersonatedBy String?  @map("impersonated_by") @db.Uuid
+
+  oauthRefreshTokens OauthRefreshToken[]
+  oauthAccessTokens  OauthAccessToken[]
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([organizationId, userId])
+  @@map("session")
+}
+
+model Account {
+  organizationId        String       @map("organization_id") @db.Uuid
+  id                    String       @id @default(uuid(7)) @map("id") @db.Uuid
+  accountId             String       @map("account_id")
+  providerId            String       @map("provider_id")
+  /// Better Auth 1.7 scopes a provider identity by issuer. Without the column
+  /// the adapter rejects its own insert with "Unknown argument `issuer`", so no
+  /// OAuth account can be created — which is how production ended up with a
+  /// login nobody could pass.
+  ///
+  /// Optional, because it is only half of that story: Better Auth writes an
+  /// issuer for a provider identity and writes nothing for a local password
+  /// account. Required, it swapped one broken case for another — every
+  /// credential account was rejected with "Argument `issuer` is missing",
+  /// which on a fresh database means the first admin cannot be created and the
+  /// product cannot be set up at all. Rows created before this carry the
+  /// backfilled `local:<providerId>`; nothing reads either.
+  issuer                String?      @map("issuer")
+  userId                String       @map("user_id") @db.Uuid
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?      @map("access_token")
+  refreshToken          String?      @map("refresh_token")
+  idToken               String?      @map("id_token")
+  accessTokenExpiresAt  DateTime?    @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime?    @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?      @map("scope")
+  password              String?      @map("password")
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(uuid(7)) @map("id") @db.Uuid
+  identifier String   @map("identifier")
+  value      String   @map("value")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ── OAuth 2.1 authorization server (@better-auth/oauth-provider) ─────────────
+//
+// What lets an AI agent (an MCP client) act for a person without an API key.
+// Field names and types are the plugin's own schema; Better Auth reads and
+// writes these tables through the Prisma adapter, so the Prisma model names
+// must lower-camel-case to the plugin's model names (`oauthClient`, ...).
+// `json` fields are text: the Prisma adapter does not claim JSON support, so
+// Better Auth stringifies them itself.
+
+/// A client application. With Client ID Metadata Documents, `clientId` is the
+/// HTTPS URL of the client's metadata document and the row is created and
+/// refreshed from that document on first use; nobody registers it by hand.
+model OauthClient {
+  id                               String    @id @default(uuid(7)) @map("id") @db.Uuid
+  clientId                         String    @unique @map("client_id")
+  clientSecret                     String?   @map("client_secret")
+  clientDiscoveryId                String?   @map("client_discovery_id")
+  disabled                         Boolean?  @default(false) @map("disabled")
+  skipConsent                      Boolean?  @map("skip_consent")
+  enableEndSession                 Boolean?  @map("enable_end_session")
+  subjectType                      String?   @map("subject_type")
+  scopes                           String[]  @map("scopes")
+  clientCredentialsScopes          String[]  @default([]) @map("client_credentials_scopes")
+  userId                           String?   @map("user_id") @db.Uuid
+  createdAt                        DateTime? @map("created_at") @db.Timestamptz(3)
+  updatedAt                        DateTime? @map("updated_at") @db.Timestamptz(3)
+  name                             String?   @map("name")
+  uri                              String?   @map("uri")
+  icon                             String?   @map("icon")
+  contacts                         String[]  @map("contacts")
+  tos                              String?   @map("tos")
+  policy                           String?   @map("policy")
+  softwareId                       String?   @map("software_id")
+  softwareVersion                  String?   @map("software_version")
+  softwareStatement                String?   @map("software_statement")
+  redirectUris                     String[]  @map("redirect_uris")
+  postLogoutRedirectUris           String[]  @map("post_logout_redirect_uris")
+  backchannelLogoutUri             String?   @map("backchannel_logout_uri")
+  backchannelLogoutSessionRequired Boolean?  @map("backchannel_logout_session_required")
+  tokenEndpointAuthMethod          String?   @map("token_endpoint_auth_method")
+  applicationType                  String?   @map("application_type")
+  jwks                             String?   @map("jwks")
+  jwksUri                          String?   @map("jwks_uri")
+  grantTypes                       String[]  @map("grant_types")
+  responseTypes                    String[]  @map("response_types")
+  requirePKCE                      Boolean?  @map("require_pkce")
+  dpopBoundAccessTokens            Boolean?  @default(false) @map("dpop_bound_access_tokens")
+  referenceId                      String?   @map("reference_id")
+  metadata                         String?   @map("metadata")
+
+  user          User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resources     OauthClientResource[]
+  refreshTokens OauthRefreshToken[]
+  accessTokens  OauthAccessToken[]
+  consents      OauthConsent[]
+
+  @@index([userId])
+  @@map("oauth_client")
+}
+
+/// A protected resource tokens are issued for (RFC 8707). Routly has one, the
+/// API, seeded at boot from `oauthProviderOptions.resources`.
+model OauthResource {
+  id                            String    @id @default(uuid(7)) @map("id") @db.Uuid
+  identifier                    String    @unique @map("identifier")
+  name                          String    @map("name")
+  accessTokenTtl                Int?      @map("access_token_ttl")
+  refreshTokenTtl               Int?      @map("refresh_token_ttl")
+  signingAlgorithm              String?   @map("signing_algorithm")
+  signingKeyId                  String?   @map("signing_key_id")
+  allowedScopes                 String[]  @map("allowed_scopes")
+  customClaims                  String?   @map("custom_claims")
+  dpopBoundAccessTokensRequired Boolean?  @default(false) @map("dpop_bound_access_tokens_required")
+  disabled                      Boolean?  @default(false) @map("disabled")
+  createdAt                     DateTime? @map("created_at") @db.Timestamptz(3)
+  updatedAt                     DateTime? @map("updated_at") @db.Timestamptz(3)
+  policyVersion                 Int?      @default(1) @map("policy_version")
+  metadata                      String?   @map("metadata")
+
+  clients OauthClientResource[]
+
+  @@map("oauth_resource")
+}
+
+/// Which client may ask for which resource. Unused while
+/// `enforcePerClientResources` is off, but the plugin's schema includes it.
+model OauthClientResource {
+  id         String    @id @default(uuid(7)) @map("id") @db.Uuid
+  clientId   String    @map("client_id")
+  resourceId String    @map("resource_id")
+  metadata   String?   @map("metadata")
+  createdAt  DateTime? @map("created_at") @db.Timestamptz(3)
+
+  client   OauthClient   @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  resource OauthResource @relation(fields: [resourceId], references: [identifier], onDelete: Cascade)
+
+  @@unique([clientId, resourceId])
+  @@index([resourceId])
+  @@map("oauth_client_resource")
+}
+
+/// A refresh token, stored as a SHA-256 digest. Rotated on every use.
+model OauthRefreshToken {
+  id                      String    @id @default(uuid(7)) @map("id") @db.Uuid
+  token                   String    @unique @map("token")
+  clientId                String    @map("client_id")
+  sessionId               String?   @map("session_id") @db.Uuid
+  userId                  String    @map("user_id") @db.Uuid
+  referenceId             String?   @map("reference_id")
+  authorizationCodeId     String?   @map("authorization_code_id")
+  resources               String[]  @map("resources")
+  requestedUserInfoClaims String[]  @map("requested_user_info_claims")
+  expiresAt               DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  revoked                 DateTime? @map("revoked") @db.Timestamptz(3)
+  rotatedAt               DateTime? @map("rotated_at") @db.Timestamptz(3)
+  rotationReplayResponse  String?   @map("rotation_replay_response")
+  rotationReplayExpiresAt DateTime? @map("rotation_replay_expires_at") @db.Timestamptz(3)
+  authTime                DateTime? @map("auth_time") @db.Timestamptz(3)
+  confirmation            String?   @map("confirmation")
+  scopes                  String[]  @map("scopes")
+
+  client       OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  session      Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessTokens OauthAccessToken[]
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@map("oauth_refresh_token")
+}
+
+/// An opaque access token, stored as a SHA-256 digest of the part after the
+/// `routly_at_` prefix. `resources` is its audience; the API accepts only
+/// tokens whose audience is the API (see services/oauth/verifyAccessToken.ts).
+model OauthAccessToken {
+  id                      String    @id @default(uuid(7)) @map("id") @db.Uuid
+  token                   String?   @unique @map("token")
+  clientId                String    @map("client_id")
+  sessionId               String?   @map("session_id") @db.Uuid
+  userId                  String?   @map("user_id") @db.Uuid
+  referenceId             String?   @map("reference_id")
+  authorizationCodeId     String?   @map("authorization_code_id")
+  resources               String[]  @map("resources")
+  requestedUserInfoClaims String[]  @map("requested_user_info_claims")
+  refreshId               String?   @map("refresh_id") @db.Uuid
+  expiresAt               DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  revoked                 DateTime? @map("revoked") @db.Timestamptz(3)
+  confirmation            String?   @map("confirmation")
+  scopes                  String[]  @map("scopes")
+
+  client  OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  session Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user    User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refresh OauthRefreshToken? @relation(fields: [refreshId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@index([refreshId])
+  @@map("oauth_access_token")
+}
+
+/// What a person agreed to let a client do. Deleting the row is how a person
+/// disconnects an app (the "Connected apps" list in the profile).
+model OauthConsent {
+  id                      String   @id @default(uuid(7)) @map("id") @db.Uuid
+  clientId                String   @map("client_id")
+  userId                  String?  @map("user_id") @db.Uuid
+  referenceId             String?  @map("reference_id")
+  resources               String[] @map("resources")
+  requestedUserInfoClaims String[] @map("requested_user_info_claims")
+  scopes                  String[] @map("scopes")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  client OauthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  user   User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([userId])
+  @@map("oauth_consent")
+}
+
+/// Single-use `jti` tombstones for `private_key_jwt` client assertions.
+model OauthClientAssertion {
+  assertionKey String   @unique @map("assertion_key")
+  id           String   @id @default(uuid(7)) @map("id") @db.Uuid
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("oauth_client_assertion")
+}
+
+// ── Outbound (customer-facing) webhooks ──────────────────────────────────────
+
+model WebhookSubscription {
+  id               String            @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId   String            @map("organization_id") @db.Uuid
+  url              String            @map("url")
+  secret           String            @map("secret")
+  isEnabled        Boolean           @default(true) @map("is_enabled")
+  eventTypeFilters Json              @default("[]") @map("event_type_filters")
+  headers          Json              @default("{}") @map("headers")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  Organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deliveries       WebhookDelivery[]
+
+  @@unique([organizationId, url])
+  @@unique([organizationId, id])
+  @@map("webhook_subscription")
+}
+
+model WebhookDelivery {
+  organizationId  String                @map("organization_id") @db.Uuid
+  id              String                @id @default(uuid(7)) @map("id") @db.Uuid
+  subscriptionId  String                @map("subscription_id") @db.Uuid
+  // Soft references (no hard FK: sources may be pruned independently). Exactly
+  // one is set (`webhook_delivery_source_check`): an `event` row, or the trip
+  // `activity` that closed.
+  eventId         String?               @map("event_id")
+  eventOccurredAt DateTime?             @map("event_occurred_at") @db.Timestamptz(3)
+  activityId      String?               @map("activity_id") @db.Uuid
+  status          WebhookDeliveryStatus @default(PENDING) @map("status")
+  statusCode      Int?                  @map("status_code")
+  responseBody    String?               @map("response_body")
+  failureReason   String?               @map("failure_reason")
+  attemptCount    Int                   @default(0) @map("attempt_count")
+  nextRetryAt     DateTime?             @map("next_retry_at") @db.Timestamptz(3)
+  lastAttemptAt   DateTime?             @map("last_attempt_at") @db.Timestamptz(3)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  subscription    WebhookSubscription   @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// One delivery per subscription and source, so a redelivered batch cannot send twice.
+  @@unique([subscriptionId, eventId])
+  @@unique([subscriptionId, activityId])
+  @@index([organizationId, subscriptionId, status])
+  /// A subscription's delivery log, newest first on `(created_at, id)`: keyset pages read it from the cursor on.
+  @@index([organizationId, subscriptionId, createdAt(sort: Desc), id(sort: Desc)])
+  /// The sweeper claims across organisations, so its index leads on status; retention deletes by age.
+  @@index([status, nextRetryAt])
+  @@index([createdAt])
+  @@index([organizationId, eventId])
+  @@map("webhook_delivery")
+}
+
+// ── Granular RBAC: per-resource access grants ────────────────────────────────
+
+model UserVehicleGrant {
+  id             String       @id @default(uuid(7)) @map("id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  vehicleId      String       @map("vehicle_id") @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user           User         @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade)
+  vehicle        Vehicle      @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vehicleId])
+  @@index([organizationId, userId])
+  @@index([organizationId, vehicleId])
+  @@index([organizationId])
+  @@map("user_vehicle_grant")
+}
+
+model UserGroupGrant {
+  id             String       @id @default(uuid(7)) @map("id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  groupId        String       @map("group_id") @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user           User         @relation(fields: [organizationId, userId], references: [organizationId, id], onDelete: Cascade)
+  group          Group        @relation(fields: [organizationId, groupId], references: [organizationId, id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([organizationId, userId])
+  @@index([organizationId, groupId])
+  @@index([organizationId])
+  @@map("user_group_grant")
+}
+
+/// What a calculator remembers about a device between batches: an open trip, a
+/// stop, a half-built interval. Redis serves it; this keeps it when Redis is
+/// flushed or restarted without persistence. Written once per ingest batch.
+model CalculatorState {
+  /// A vehicle id for the interval calculators, an ident for the older ones.
+  deviceKey  String    @map("device_key")
+  /// The state key, e.g. `interval:idle`.
+  calculator String    @map("calculator")
+  state      Json      @map("state")
+  /// When Redis would have dropped it; null for state with no expiry.
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  @@id([calculator, deviceKey])
+  @@index([updatedAt])
+  @@map("calculator_state")
+}
+
+/// Telemetry points for the Postgres storage backend (TELEMETRY_BACKEND=postgres).
+/// Mirrors the ClickHouse `telemetry` table column-for-column so the shared
+/// TelemetryService returns an identical row shape from either backend.
+/// Unused when running on ClickHouse.
+model Telemetry {
+  ident           String   @map("ident")
+  timestamp       DateTime @map("timestamp") @db.Timestamptz(3)
+  lat             Float    @map("lat")
+  lon             Float    @map("lon")
+  speed           Int      @map("speed")
+  course          Int      @map("course")
+  ignition        Int      @map("ignition")
+  fuelLevel       Float?   @map("fuel_level")
+  mileage         Float?   @map("mileage")
+  altitude        Float?   @map("altitude")
+  satellites      Int?     @map("satellites")
+  hdop            Float?   @map("hdop")
+  gsmSignal       Int?     @map("gsm_signal")
+  batteryVoltage  Float?   @map("battery_voltage")
+  externalVoltage Float?   @map("external_voltage")
+  /// Everything else the device sent, by sensor name. The typed columns above
+  /// are the channels the whole product reads; this is the open half, so a
+  /// mapping can name a door or a temperature without a schema change. The
+  /// ClickHouse backend stores the same thing as a Map.
+  sensors         Json?    @map("sensors")
+
+  /// (ident, timestamp) is the system's own notion of a unique point — the
+  /// TelemetryDeduplicator keys on exactly this pair — so it doubles as the
+  /// primary key and makes redelivered batches idempotent via ON CONFLICT.
+  @@id([ident, timestamp])
+  /// BRIN, not btree: retention deletes by time across every vehicle, and the
+  /// primary key leads on `ident`, so that query had no index at all and read
+  /// the whole table once a day. A btree here would be the largest index in the
+  /// database and would be paid for on every point ingested; BRIN stores a
+  /// min/max per block range, which is a few pages for a table this size and
+  /// exactly right for a column that arrives in roughly ascending order.
+  @@index([timestamp], type: Brin)
+  @@map("telemetry")
+}
+
+/// One row per device and UTC hour, the Postgres twin of the ClickHouse
+/// `telemetry_hourly`. It answers the vehicle-list stats, fleet health and the
+/// fuel buckets without reading raw points. Upserted per batch from the rows
+/// the batch actually added, so a redelivered batch counts once.
+///
+/// It holds nothing that needs two points at once: refuels come from events and
+/// moving time from trips. Engine hours are the tracker's own counter, null
+/// when it reports none. Kept two years, raw points ninety days.
+model TelemetryHourly {
+  ident          String    @map("ident")
+  hour           DateTime  @map("hour") @db.Timestamptz(3)
+  points         BigInt    @map("points")
+  speedSum       BigInt    @map("speed_sum")
+  maxSpeed       Int       @map("max_speed")
+  minMileage     Float?    @map("min_mileage")
+  maxMileage     Float?    @map("max_mileage")
+  minEngineHours Float?    @map("min_engine_hours")
+  maxEngineHours Float?    @map("max_engine_hours")
+  fuelPoints     BigInt    @map("fuel_points")
+  fuelSum        Float     @map("fuel_sum")
+  /// The level at the first and last fuel reading of the hour, and when it was read.
+  firstFuel      Float?    @map("first_fuel")
+  firstFuelAt    DateTime? @map("first_fuel_at") @db.Timestamptz(3)
+  lastFuel       Float?    @map("last_fuel")
+  lastFuelAt     DateTime? @map("last_fuel_at") @db.Timestamptz(3)
+  firstTimestamp DateTime  @map("first_timestamp") @db.Timestamptz(3)
+  lastTimestamp  DateTime  @map("last_timestamp") @db.Timestamptz(3)
+
+  @@id([ident, hour])
+  /// Retention deletes by time across every device, and the key leads on ident.
+  @@index([hour], type: Brin)
+  @@map("telemetry_hourly")
+}
+
+/// Which analysis a profile configures.
+enum AnalysisProfileKind {
+  TRIP
+  SCORING
+  FUEL
+  ALERTS
+  /// Interval-engine calculator documents, keyed by slug. Distributed down the
+  /// same ladder as the rest, which is why a calculator has no table and no id.
+  CALCULATORS
+}
+
+/// Where an override was set. Resolution runs SYSTEM to VEHICLE, nearest wins.
+enum AnalysisScope {
+  SYSTEM
+  ORGANIZATION
+  GROUP
+  VEHICLE
+}
+
+/// An override of the analysis defaults at one level of the fleet.
+///
+/// `config` holds only the keys this level changes, never a full copy: a layer
+/// stored as a snapshot means a corrected default never reaches anyone who once
+/// opened the settings page. Resolution merges the ladder onto the shipped
+/// defaults in services/analysis-config.
+///
+/// The three unique constraints each cover one scope. Postgres treats NULLs as
+/// distinct, so the rows for the other two scopes do not collide with them —
+/// which is the behaviour wanted here rather than a limitation worked around.
+model AnalysisProfile {
+  /// Baseline SQL: analysis_profile_kind_system_key (unique SYSTEM kind); analysis_profile_scope_target_check.
+  id             String              @id @default(uuid(7)) @map("id") @db.Uuid
+  kind           AnalysisProfileKind @map("kind")
+  scope          AnalysisScope       @map("scope")
+  organizationId String?             @map("organization_id") @db.Uuid
+  groupId        String?             @map("group_id") @db.Uuid
+  vehicleId      String?             @map("vehicle_id") @db.Uuid
+  /// Shown when an operator is choosing between presets.
+  name           String?             @map("name")
+  config         Json                @default("{}") @map("config")
+  /// Bumped on every edit, and copied onto trips and scores so a figure stays
+  /// reproducible after somebody tunes a threshold.
+  version        Int                 @default(1) @map("version")
+  isActive       Boolean             @default(true) @map("is_active")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  group        Group?        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  vehicle      Vehicle?      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, organizationId])
+  @@unique([kind, groupId])
+  @@unique([kind, vehicleId])
+  @@index([scope, isActive])
+  @@map("analysis_profile")
+}
+
+/// A running total that outlives the messages it was computed from.
+///
+/// Odometer and engine hours are not intervals and not readings: they are
+/// values that only ever go up, that a service schedule is written against,
+/// and that have to be right after a restart, a firmware change and a week of
+/// silence. None of which a counter on an interval can promise, and none of
+/// which Redis should be asked to — a lost odometer is a vehicle whose next
+/// service is due at an unknown time.
+///
+/// The reading is `raw + offset`. `raw` is what this has accumulated; `offset`
+/// is what an operator declared minus what had accumulated when they declared
+/// it, so setting the dashboard's real figure never rewrites history.
+model VehicleAccumulator {
+  organizationId String          @map("organization_id") @db.Uuid
+  vehicleId      String          @map("vehicle_id") @db.Uuid
+  kind           AccumulatorKind @map("kind")
+  /// Accumulated here. Metres for the odometer, seconds for engine hours.
+  raw            Float           @map("raw")
+  /// The correction from a manual calibration. Added, never applied to `raw`.
+  offset         Float           @map("offset")
+  /// The device's own counter when it last reported one, in the same unit as
+  /// `raw`. Kept so a device that starts reporting mid-life can be followed
+  /// without the reading jumping to its number.
+  deviceRaw      Float?          @map("device_raw")
+  /// Where and when the last message left this, for integrating the next one.
+  lastLat        Float?          @map("last_lat")
+  lastLon        Float?          @map("last_lon")
+  lastAt         DateTime?       @map("last_at") @db.Timestamptz(3)
+  /// Whether the engine was running as of `lastAt`. Engine hours are measured
+  /// forwards from a message, so this decides whether the next gap counts.
+  lastOn         Boolean         @default(false) @map("last_on")
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Vehicle      Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([vehicleId, kind])
+  @@map("vehicle_accumulator")
+}
+
+enum AccumulatorKind {
+  ODOMETER
+  ENGINE_HOURS
+}
+
+/// What a tracker family's parameters are called.
+///
+/// `io_239` and `din1` mean nothing to a calculator; `$pto` and `$doorFront`
+/// do. This is the document that connects them, keyed by tracker family
+/// because that is what decides the parameter names — two vehicles carrying
+/// the same Teltonika model report identically whoever owns them.
+///
+/// Two rungs, resolved in order:
+///
+/// - `organizationId` null — the mapping everyone starts with, editable by a
+///   super admin, so a correction reaches every fleet running that hardware.
+/// - `organizationId` set — one fleet's overrides, merged over the system rung
+///   by sensor name.
+///
+/// Per-vehicle exceptions live in Sensor rows. An owned list replaces the shared
+/// mapping, including an intentionally empty list.
+model SensorMapping {
+  /// Baseline SQL: sensor_mapping_system_tracker_type_key WHERE organization_id IS NULL.
+  id             String   @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  /// The tracker family: `teltonika`, `queclink`, `concox`, `ruptela`, `custom`.
+  trackerType    String   @map("tracker_type")
+  /// Sensor name to definition. See services/sensors/definitions.ts.
+  definitions    Json     @default("{}") @map("definitions")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// One row per fleet per tracker family. The system rung needs a partial
+  /// unique index instead, which lives in the migration: Postgres treats two
+  /// NULLs as distinct, so this constraint would let a family have any number
+  /// of system mappings and the merge would pick whichever came back first.
+  @@unique([organizationId, trackerType])
+  @@map("sensor_mapping")
+}
+
+/// A record of who changed what, kept where it can be queried.
+///
+/// `lib/logger/audit.ts` has always written these to the structured log, which
+/// answers "what happened" only for whoever can reach Loki with the right
+/// query. A customer asking who changed a driver's role last quarter needs a
+/// table, a filter and an export, and none of that existed.
+///
+/// Rows are written alongside the log line rather than instead of it: the log
+/// carries the full request context for debugging, this carries the record.
+/// Range-partitioned by month on `createdAt`.
+model AuditLog {
+  id             String         @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String?        @map("organization_id") @db.Uuid
+  /// An `AuditAction` value, e.g. `user.role.changed`.
+  action         String         @map("action")
+  actorId        String?        @map("actor_id") @db.Uuid
+  /// Whether the person acted themselves or through a credential they issued.
+  actorType      AuditActorType @default(USER) @map("actor_type")
+  /// Set when `actorType` is API_KEY.
+  apiKeyId       String?        @map("api_key_id") @db.Uuid
+  /// Set when `actorType` is OAUTH_CLIENT: the client the token was issued to.
+  oauthClientId  String?        @map("oauth_client_id")
+  actorEmail     String?        @map("actor_email")
+  actorIp        String?        @map("actor_ip")
+  targetType     String?        @map("target_type")
+  targetId       String?        @map("target_id")
+  targetName     String?        @map("target_name")
+  /// `{ before, after }`, already passed through `redactObject`.
+  changes        Json?          @map("changes")
+  /// `success` or `failure`.
+  result         String         @map("result")
+  reason         String?        @map("reason")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([id, createdAt])
+  @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([organizationId, action, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([actorId, createdAt])
+  @@index([apiKeyId, createdAt])
+  @@index([oauthClientId, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@map("audit_log")
+}
+
+enum AuditActorType {
+  USER
+  API_KEY
+  OAUTH_CLIENT
+}
+
+/// A note pinned to a record: a trip, an activity, an event (fuel fills and
+/// drains are Event rows), a maintenance record, a vehicle or a driver.
+///
+/// A single free-text field could only ever hold one voice with no author
+/// and no time, and nothing else could be annotated at all. Notes live here
+/// instead, one row per voice, for every kind of record.
+model RecordNote {
+  id             String           @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  targetType     RecordTargetType @map("target_type")
+  targetId       String           @map("target_id")
+  /// Who wrote it. `system` for a note written on the record's behalf.
+  authorId       String           @map("author_id")
+  /// The name as it read at write time, so the timeline needs no join.
+  authorName     String           @map("author_name")
+  /// Markdown, length-capped at the route.
+  body           String           @map("body")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Soft delete: a removed note leaves the timeline's shape alone.
+  deletedAt      DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, targetType, targetId, createdAt])
+  @@map("record_note")
+}
+
+enum RecordTargetType {
+  REPORT_TEMPLATE
+  EVENT_TYPE
+  TRIP
+  ACTIVITY
+  EVENT
+  FUEL_EVENT
+  MAINTENANCE_RECORD
+  VEHICLE
+  DRIVER
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum JobKind {
+  report_generate @map("report.generate")
+  report_export   @map("report.export")
+  report_run      @map("report.run")
+}
+
+enum TelemetryProvider {
+  flespi
+  traccar
+  generic
+}
+
+enum PartnerProvider {
+  flespi
+}
+
+/// Work that outlives a request: report generation and exports an agent or a
+/// script asks for, then polls. The output is kept for a day and then swept.
+model Job {
+  id             String    @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  /// Who asked, and through which key if any. Results are visible to the same
+  /// person only.
+  createdById    String    @map("created_by_id") @db.Uuid
+  apiKeyId       String?   @map("api_key_id") @db.Uuid
+  /// What to run, e.g. `report.generate` or `report.export` (see services/jobs).
+  kind           JobKind   @map("kind")
+  status         JobStatus @default(QUEUED) @map("status")
+  /// The request body the job was created with, already validated.
+  input          Json      @map("input")
+  /// A JSON result (report.generate) or a file (exports), never both. The file is
+  /// an object in storage; this is its key (services/storage/objects.ts).
+  result         Json?     @map("result")
+  storageKey     String?   @map("storage_key")
+  fileName       String?   @map("file_name")
+  contentType    String?   @map("content_type")
+  /// RFC 7807 body when `status` is FAILED.
+  error          Json?     @map("error")
+  startedAt      DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt     DateTime? @map("finished_at") @db.Timestamptz(3)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  ApiKey       ApiKey?      @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, createdById, createdAt])
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, expiresAt])
+  @@index([organizationId, apiKeyId])
+  @@map("job")
+}
+
+/// When, within an event's life, an action fires.
+enum EventActionTrigger {
+  /// The event, or the opening of an interval that lasts. The default: the
+  /// moment to tell somebody, and the only one for a point event.
+  START
+  /// The closing of an interval.
+  END
+  BOTH
+}
+
+/// What happens when an event of one type occurs and who is told.
+///
+/// An alert rule used to be a second thing beside the event type, joined to it
+/// by a slug. It is the event type's own action now: it belongs to the type,
+/// is edited in the type's panel, and its changes are audited on the type.
+///
+/// Distinct from `AnalysisProfile` kind `ALERTS`, which decides whether an
+/// event type fires at all and with what thresholds. That is detection; this is
+/// what happens once something has been detected — who is told, how, and how
+/// often. Detection tuned per fleet, delivery decided per action.
+model EventAction {
+  id              String             @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId  String             @map("organization_id") @db.Uuid
+  name            String             @map("name")
+  eventTypeId     String             @map("event_type_id") @db.Uuid
+  trigger         EventActionTrigger @default(START) @map("trigger")
+  /// What the alert says, with `{unit}`, `{driver}`, `{value}`, `{location}`,
+  /// `{time}` and `{event}` filled in. Null keeps the generated sentence.
+  messageTemplate String?            @map("message_template")
+  /// Overrides the event type's own severity. Null keeps it.
+  severity        Severity?          @map("severity")
+
+  notifyInApp   Boolean @default(true) @map("notify_in_app")
+  notifyEmail   Boolean @default(false) @map("notify_email")
+  notifyWebhook Boolean @default(false) @map("notify_webhook")
+  /// Asked for before it can be delivered — see `DeviceToken`.
+  notifyPush    Boolean @default(false) @map("notify_push")
+
+  /// Suppress a repeat of the same alert for this long. Zero disables it.
+  /// A speeding vehicle produces an event every few seconds; without this the
+  /// panel fills with one incident reported forty times.
+  dedupeWindowSec Int @default(300) @map("dedupe_window_sec")
+
+  isEnabled Boolean  @default(true) @map("is_enabled")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  EventType       EventTypeConfig       @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
+  Alert           Alert[]
+  /// Empty means the whole fleet. A rule scoped to both vehicles and groups
+  /// matches either — narrowing twice would make most rules match nothing.
+  vehicleTargets  EventActionVehicle[]
+  groupTargets    EventActionGroup[]
+  /// Only fire when the event happened inside one of these geofences.
+  geofenceTargets EventActionGeofence[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, isEnabled])
+  @@index([organizationId, eventTypeId])
+  @@map("event_action")
+}
+
+/// A vehicle an event action is scoped to; deleting the vehicle drops it from the rule.
+model EventActionVehicle {
+  organizationId String       @map("organization_id") @db.Uuid
+  eventActionId  String       @map("event_action_id") @db.Uuid
+  vehicleId      String       @map("vehicle_id") @db.Uuid
+  EventAction    EventAction  @relation(fields: [organizationId, eventActionId], references: [organizationId, id], onDelete: Cascade)
+  Vehicle        Vehicle      @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Cascade)
+  Organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([eventActionId, vehicleId])
+  @@index([organizationId, vehicleId])
+  @@map("event_action_vehicle")
+}
+
+/// A vehicle group an event action is scoped to.
+model EventActionGroup {
+  organizationId String       @map("organization_id") @db.Uuid
+  eventActionId  String       @map("event_action_id") @db.Uuid
+  groupId        String       @map("group_id") @db.Uuid
+  EventAction    EventAction  @relation(fields: [organizationId, eventActionId], references: [organizationId, id], onDelete: Cascade)
+  Group          Group        @relation(fields: [organizationId, groupId], references: [organizationId, id], onDelete: Cascade)
+  Organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([eventActionId, groupId])
+  @@index([organizationId, groupId])
+  @@map("event_action_group")
+}
+
+/// A geofence an event action requires the event to have happened inside.
+model EventActionGeofence {
+  organizationId String       @map("organization_id") @db.Uuid
+  eventActionId  String       @map("event_action_id") @db.Uuid
+  geofenceId     String       @map("geofence_id") @db.Uuid
+  EventAction    EventAction  @relation(fields: [organizationId, eventActionId], references: [organizationId, id], onDelete: Cascade)
+  Geofence       Geofence     @relation(fields: [organizationId, geofenceId], references: [organizationId, id], onDelete: Cascade)
+  Organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([eventActionId, geofenceId])
+  @@index([organizationId, geofenceId])
+  @@map("event_action_geofence")
+}
+
+/// One raised alert, shared by the whole fleet.
+///
+/// `Notification` stays what it is: a per-user inbox row. An alert is the
+/// incident itself, so acknowledging it acknowledges it for everyone — which is
+/// the only reading that makes sense for two dispatchers looking at one panel.
+model Alert {
+  id              String      @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId  String      @map("organization_id") @db.Uuid
+  actionId        String?     @map("action_id") @db.Uuid
+  vehicleId       String      @map("vehicle_id") @db.Uuid
+  /// What raised the alert: an `event` row (or an interval transition's key), or
+  /// the trip `activity` that closed. Exactly one is set (`alert_source_check`).
+  eventId         String?     @map("event_id")
+  eventOccurredAt DateTime?   @map("event_occurred_at") @db.Timestamptz(3)
+  activityId      String?     @map("activity_id") @db.Uuid
+  type            String      @map("type")
+  severity        Severity    @default(LOW) @map("severity")
+  title           String      @map("title")
+  message         String      @map("message")
+  data            Json        @default("{}") @map("data")
+  status          AlertStatus @default(NEW) @map("status")
+
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(3)
+  acknowledgedBy String?   @map("acknowledged_by") @db.Uuid
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(3)
+  resolvedBy     String?   @map("resolved_by") @db.Uuid
+
+  /// Rule, vehicle, a rule-specific discriminator, and the time bucket the
+  /// event fell in. Unique, so suppression is a database guarantee rather than
+  /// a race between two ingestion workers reading before they write.
+  ///
+  /// note: bucketing rather than a rolling window. Two events either side of a
+  /// boundary both fire even when they are closer together than the window —
+  /// the price of making this a constraint instead of a read-then-write. A true
+  /// rolling window needs an advisory lock per key, which is worth it only if
+  /// the boundary case turns out to matter.
+  dedupeKey   String   @unique @map("dedupe_key")
+  /// When suppression for this key ends. Informational; the key carries the
+  /// bucket, so nothing reads this to decide.
+  dedupeUntil DateTime @map("dedupe_until") @db.Timestamptz(3)
+
+  timestamp DateTime @map("timestamp") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  Action       EventAction?    @relation(fields: [actionId], references: [id], onDelete: SetNull)
+  Vehicle      Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  deliveries   AlertDelivery[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, status, timestamp])
+  @@index([organizationId, vehicleId, timestamp])
+  /// The list's order, newest first on `(timestamp, id)`: keyset pages read it from the cursor on.
+  @@index([organizationId, timestamp(sort: Desc), id(sort: Desc)])
+  /// Retention deletes by age across organisations.
+  @@index([timestamp])
+  @@index([organizationId, actionId])
+  @@map("alert")
+}
+
+/// What was attempted for one alert down one channel, and whether it worked.
+///
+/// Outbound webhooks already had `WebhookDelivery`; in-app and email had
+/// nothing, so "the alert fired but nobody was told" was indistinguishable from
+/// "the alert never fired".
+model AlertDelivery {
+  organizationId String              @map("organization_id") @db.Uuid
+  id             String              @id @default(uuid(7)) @map("id") @db.Uuid
+  alertId        String              @map("alert_id") @db.Uuid
+  channel        AlertChannel        @map("channel")
+  status         AlertDeliveryStatus @default(PENDING) @map("status")
+  attempts       Int                 @default(0) @map("attempts")
+  error          String?             @map("error")
+  deliveredAt    DateTime?           @map("delivered_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Alert        Alert        @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([alertId, channel])
+  @@map("alert_delivery")
+}
+
+enum AlertStatus {
+  NEW
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum AlertChannel {
+  IN_APP
+  EMAIL
+  WEBHOOK
+  /// Declared before it can be sent: a rule can ask for push, and the delivery
+  /// row records that no transport was configured. See `DeviceToken`.
+  PUSH
+}
+
+enum AlertDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  /// Nothing to do — no recipient opted in, or no subscription exists.
+  SKIPPED
+}
+
+/// A dashboard card, owned by the organisation rather than by a browser.
+///
+/// The board lived in `localStorage`, which made it one person's private copy:
+/// it could not be shared, seeded as a preset, or switched off for a fleet, and
+/// it vanished with the browser profile. The card's *definition* belongs to the
+/// fleet; where each person drags it belongs to them, and that half stays in
+/// `UserPreferences.kpiLayout`.
+model KpiCard {
+  id             String   @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  title          String   @map("title")
+  /// The card as the builder produced it, minus identity and grid position.
+  config         Json     @default("{}") @map("config")
+  /// Default order for anyone who has not arranged the board themselves.
+  position       Int      @default(0) @map("position")
+  /// False hides the card for the whole fleet without deleting it.
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, isActive])
+  @@map("kpi_card")
+}
+
+/// Who was driving, and between when. `endedAt` null is the current driver.
+///
+/// A vehicle's driver is its open assignment, never a column on the vehicle:
+/// a column answers "who is driving now" and forgets the rest, so a trip from
+/// last Tuesday could only be attributed to whoever is assigned today. Two
+/// EXCLUDE constraints in the baseline SQL, one per vehicle and one per driver,
+/// make overlaps impossible: a vehicle has one driver at a time and a driver
+/// drives one vehicle at a time.
+model DriverAssignment {
+  /// Baseline SQL: driver_assignment_bounds_check and the two EXCLUDE constraints.
+  organizationId String           @map("organization_id") @db.Uuid
+  id             String           @id @default(uuid(7)) @map("id") @db.Uuid
+  vehicleId      String           @map("vehicle_id") @db.Uuid
+  driverId       String           @map("driver_id") @db.Uuid
+  beganAt        DateTime         @map("began_at") @db.Timestamptz(3)
+  endedAt        DateTime?        @map("ended_at") @db.Timestamptz(3)
+  source         AssignmentSource @default(DEVICE_KEY) @map("source")
+  /// The iButton or RFID code that opened it, when a device did.
+  driverKey      String?          @map("driver_key")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  Vehicle      Vehicle      @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Cascade)
+  Driver       Driver       @relation(fields: [organizationId, driverId], references: [organizationId, id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, vehicleId, beganAt])
+  @@index([organizationId, driverId, beganAt])
+  @@index([organizationId, endedAt])
+  @@map("driver_assignment")
+}
+
+enum AssignmentSource {
+  /// Opened by a driver key read from telemetry.
+  DEVICE_KEY
+  /// Opened by a person, which always overrides a device.
+  MANUAL
+}
+
+/// A time-bounded thing that happened, derived from telemetry.
+///
+/// Events are immutable points; an activity is an interval a person can enrich.
+/// A trip is one, so is a stretch of speeding, so is a stay inside a geofence.
+///
+/// This is the same object `docs/superpowers/specs/2026-08-26-interval-engine-design.md`
+/// calls an interval — that spec says so outright ("interval ≡ activity"). The
+/// engine epic fills in `type` from calculator slugs and `metrics` from
+/// configured counters; the shape does not change when it does, and there must
+/// not be a second table for it.
+model Activity {
+  /// Baseline SQL: activity_open_idx WHERE ended_at IS NULL; activity_bounds_check; driver FK clears only driver_id on delete.
+  /// Prisma warns about SetNull with required organizationId; the SQL column list preserves it.
+  organizationId    String    @map("organization_id") @db.Uuid
+  id                String    @id @default(uuid(7)) @map("id") @db.Uuid
+  vehicleId         String    @map("vehicle_id") @db.Uuid
+  driverId          String?   @map("driver_id") @db.Uuid
+  /// Calculator slug: `trip`, `speeding`, `idle`, `geofence-visit`. Named
+  /// `type` rather than `slug` because that is what the API already calls it;
+  /// it is the same field the interval spec means.
+  type              String    @map("kind")
+  /// How much this interval matters. Copied from the calculator that produced
+  /// it, so a stored interval keeps the severity it was raised at even after
+  /// somebody retunes the rule.
+  severity          Severity  @default(LOW) @map("severity")
+  /// The version of the calculator document that produced this. There is no
+  /// `calculatorId`: calculators live in the profile ladder keyed by slug, and
+  /// `type` is that slug. Slug plus version is what makes a figure
+  /// reproducible, which is all a foreign key would have bought.
+  calculatorVersion Int?      @map("calculator_version")
+  begin             DateTime  @map("began_at") @db.Timestamptz(3)
+  /// Null while the interval is still open.
+  end               DateTime? @map("ended_at") @db.Timestamptz(3)
+  /// Derived metrics — distance, duration, maxSpeed, route. The counter payload.
+  metrics           Json      @default("{}") @map("metrics")
+
+  /// What the calculator measured, as columns so a list can sort and sum them
+  /// without opening `metrics`. Null for an interval kind that does not measure
+  /// it, and while the interval is open. Distance in metres, speed in km/h,
+  /// fuel in litres.
+  distanceM   Float? @map("distance_m")
+  durationS   Int?   @map("duration_s")
+  maxSpeedKmh Float? @map("max_speed_kmh")
+  startLat    Float? @map("start_lat")
+  startLon    Float? @map("start_lon")
+  endLat      Float? @map("end_lat")
+  endLon      Float? @map("end_lon")
+  fuelUsedL   Float? @map("fuel_used_l")
+
+  /// What this interval is about, for a calculator that has several at once:
+  /// the geofence of a visit, the trailer of a haul. Empty for the rest.
+  ///
+  /// Empty rather than null so the unique index below actually holds — Postgres
+  /// treats two NULLs as distinct, which would let the same trip be written
+  /// twice by a redelivered webhook.
+  partition String @default("") @map("partition")
+
+  // Human enrichment. Category is an open-ended label supplied by the user.
+  category String?  @map("category")
+  comment  String?  @map("comment")
+  tags     String[] @default([]) @map("tags")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Vehicle      Vehicle       @relation(fields: [organizationId, vehicleId], references: [organizationId, id], onDelete: Cascade)
+  Driver       Driver?       @relation(fields: [organizationId, driverId], references: [organizationId, id], onDelete: SetNull)
+  expenses     TripExpense[]
+  /// The part of a trip a person edits; absent for every other kind.
+  tripDetail   TripDetail?
+  /// One more lives in the migration because Prisma cannot express it:
+  /// `activity_open_idx`, a partial index on open intervals, which are a
+  /// handful against millions of closed ones.
+  ///
+  /// There was a GIN index on `metrics` here too, and this comment outlived it
+  /// by two migrations. It was written in raw SQL but Prisma *can* express a
+  /// GIN index, so the next `migrate dev` read it as drift and dropped it —
+  /// which is why the partial index beside it survived and this one did not.
+  /// It is not being restored: the filters that would use it are written with
+  /// Prisma's `path`/`equals`, which compile to `#>`, and `jsonb_path_ops`
+  /// answers containment only. See routes/activities/query.ts for the trade and
+  /// for what would replace it if a range over `metrics` ever needs to be fast.
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// One interval of a kind can only begin once. Without this a redelivered
+  /// webhook — which the provider does on any timeout — writes every interval
+  /// in the batch a second time, and `skipDuplicates` has nothing to match on.
+  @@unique([vehicleId, type, partition, begin])
+  @@unique([organizationId, id])
+  /// The journal's order, newest first on `(begin, id)`: keyset pages read it from the cursor on.
+  @@index([organizationId, begin(sort: Desc), id(sort: Desc)])
+  @@index([organizationId, vehicleId, begin])
+  /// The trip list's keyset sorts (#550): one per sortable column, ending on the
+  /// id the cursor breaks ties with. Either direction reads the same index.
+  @@index([organizationId, type, begin(sort: Desc), id(sort: Desc)])
+  @@index([organizationId, type, end, id])
+  @@index([organizationId, type, distanceM, id])
+  @@index([organizationId, type, durationS, id])
+  @@index([organizationId, type, maxSpeedKmh, id])
+  @@index([vehicleId, type, begin(sort: Desc)])
+  @@index([organizationId, driverId, begin])
+  @@map("activity")
+}
+
+/// What a person says about a trip, 1:1 with the `activity` row the calculator
+/// wrote. The calculator never touches these; a recalculation that replaces the
+/// trip carries them over (`services/trip-detection/carryOver.ts`).
+///
+/// The trip's driver is `activity.driver_id`, not a column here: every kind of
+/// activity has one and the tenant-scoped foreign key already exists.
+model TripDetail {
+  organizationId   String   @map("organization_id") @db.Uuid
+  activityId       String   @id @map("activity_id") @db.Uuid
+  purpose          String?  @map("purpose")
+  tripType         TripType @default(UNCLASSIFIED) @map("trip_type")
+  /// A free-text label, unlike `tripType`, which is the tax category.
+  tripCategory     String?  @map("trip_category")
+  /// A person chose this trip's driver, or cleared it; ingest and recalculation
+  /// leave it false, and a recalculation keeps a trip it no longer detects when
+  /// it is set (#202).
+  driverOverridden Boolean  @default(false) @map("driver_overridden")
+  autoClassified   Boolean  @default(false) @map("auto_classified")
+  tags             String[] @default([]) @map("tags")
+  /// Opaque references to the operator's own customer and project records; no
+  /// table and no foreign key, the API hands back what it was given.
+  customerId       String?  @map("customer_id")
+  projectId        String?  @map("project_id")
+  mileageRate      Decimal? @map("mileage_rate") @db.Decimal(10, 4)
+  startAddress     String?  @map("start_address")
+  endAddress       String?  @map("end_address")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Activity     Activity     @relation(fields: [organizationId, activityId], references: [organizationId, id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, activityId])
+  @@index([organizationId, tripType])
+  @@map("trip_detail")
+}
+
+/// A device that can receive a push notification.
+///
+/// Nothing sends one yet: there is no APNs or FCM credential in this stack, and
+/// choosing between them is a product decision. What exists is the place the
+/// token lands and the delivery row that says why it went nowhere, so turning
+/// push on later is a transport implementation rather than a schema change.
+model DeviceToken {
+  organizationId String         @map("organization_id") @db.Uuid
+  id             String         @id @default(uuid(7)) @map("id") @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  /// The APNs/FCM/Expo token itself. Unique so re-registering replaces.
+  token          String         @unique @map("token")
+  platform       DevicePlatform @map("platform")
+  /// Bumped on every registration, so a stale token can be swept.
+  lastSeenAt     DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  User         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId])
+  @@map("device_token")
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+/// A credential a machine holds, as opposed to a person.
+///
+/// The product had no such thing. A script, an ERP or an automation had to
+/// carry somebody's session token: it expires, it belongs to a human who may
+/// leave, it cannot be scoped below that human's own role, and revoking it
+/// logs them out. None of that is what an integration wants.
+model ApiKey {
+  id             String    @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String    @map("name")
+  /// SHA-256 of the secret, hex. The secret itself is shown once, at creation,
+  /// and is not recoverable — the same bargain every other key store makes,
+  /// and the reason `prefix` exists.
+  hash           String    @unique @map("hash")
+  /// The leading characters of the secret, so a list can name a key without
+  /// holding one. Not a secret on its own.
+  prefix         String    @map("prefix")
+  /// What the key may do. Never above the role of whoever created it, which is
+  /// checked at creation rather than trusted from the request.
+  role           UserRole  @default(USER) @map("role")
+  /// What the key may touch, on top of its role: `read`, `write`, `commands`,
+  /// `commands:control`, `admin` (see `lib/scopes.ts`). A role says how much a
+  /// person may do; scopes say how much of that this one key is trusted with, so
+  /// an ADMIN can hand an agent a key that reads and nothing else.
+  scopes         String[]  @default(["read"]) @map("scopes")
+  /// The person the key acts for. A key is an extension of somebody rather than
+  /// an orphan: when they are removed, theirs go with them.
+  createdById    String    @map("created_by_id") @db.Uuid
+  /// Written at most once a minute, not once a request — see ApiKeyService.
+  lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(3)
+  /// Set rather than deleted, so the audit trail still has something to name.
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  Jobs         Job[]
+
+  @@index([organizationId, revokedAt])
+  @@index([organizationId, createdById])
+  @@map("api_key")
+}
+
+/// A service a vehicle needs again and again, and what makes it due.
+///
+/// Three clocks, any combination of them: distance, engine time, and the
+/// calendar. A fleet does not agree on one — an oil change is every 15,000 km
+/// or every year, whichever arrives first, and a generator on a trailer counts
+/// only hours. So each interval is optional and the earliest one wins.
+///
+/// The interval is measured from the last service rather than from a schedule,
+/// which is why `lastService*` are readings and not just a date: a truck
+/// serviced 400 km early should be due 400 km later next time, not on a grid.
+model MaintenancePlan {
+  id             String @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  vehicleId      String @map("vehicle_id") @db.Uuid
+
+  name  String  @map("name")
+  notes String? @map("notes")
+
+  /// Metres between services. Null means distance does not make this due.
+  intervalMeters  Int? @map("interval_meters")
+  /// Seconds of engine time between services.
+  intervalSeconds Int? @map("interval_seconds")
+  /// Days between services.
+  intervalDays    Int? @map("interval_days")
+
+  /// How far ahead of due this starts warning, in the same unit. Null falls
+  /// back to a tenth of the interval, which is the number a fleet would have
+  /// typed anyway.
+  leadMeters  Int? @map("lead_meters")
+  leadSeconds Int? @map("lead_seconds")
+  leadDays    Int? @map("lead_days")
+
+  /// Where the current interval started. Null on a plan nobody has serviced
+  /// yet, which is then measured from the vehicle's readings when it was made.
+  lastServiceAt      DateTime? @map("last_service_at") @db.Timestamptz(3)
+  lastServiceMeters  Float?    @map("last_service_meters")
+  lastServiceSeconds Float?    @map("last_service_seconds")
+
+  /// The creation snapshot, kept apart from the origin above. Once the
+  /// journal owns the origin `lastService*` is derived from the latest
+  /// record per axis, and these are what it falls back to on an axis no record
+  /// carries — so deleting the last record returns the plan to where it was
+  /// made rather than to zero.
+  originAt      DateTime? @map("origin_at") @db.Timestamptz(3)
+  originMeters  Float?    @map("origin_meters")
+  originSeconds Float?    @map("origin_seconds")
+
+  /// Set when a reminder was last raised for the current interval, so a daily
+  /// tick does not send the same warning every morning. Cleared on completion.
+  lastNotifiedAt     DateTime?          @map("last_notified_at") @db.Timestamptz(3)
+  /// Which side of due the last reminder was about — a plan that goes from due
+  /// to overdue is worth saying again, a plan that stays due is not.
+  lastNotifiedStatus MaintenanceStatus? @map("last_notified_status")
+
+  isEnabled Boolean  @default(true) @map("is_enabled")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// The template this plan was applied from, if any. Editing the
+  /// template offers to propagate matching fields to its derived plans.
+  sourceTemplateId String? @map("source_template_id") @db.Uuid
+
+  Organization      Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  Vehicle           Vehicle             @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  MaintenanceRecord MaintenanceRecord[]
+
+  /// One plan per vehicle from a template: applying it twice is not two oil
+  /// changes. Postgres keeps NULLs distinct, so hand-made plans are not bound.
+  @@unique([vehicleId, sourceTemplateId])
+  @@index([organizationId, isEnabled])
+  @@index([organizationId, sourceTemplateId])
+  @@map("maintenance_plan")
+}
+
+/// A reusable service plan shape: one oil-change definition applied to a
+/// group or a vehicle list, instead of the same modal forty times. Plans made
+/// from a template remember it; editing the template can propagate the shared
+/// fields to the plans that still follow it.
+model MaintenancePlanTemplate {
+  id             String  @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String  @map("organization_id") @db.Uuid
+  groupId        String? @map("group_id") @db.Uuid
+  name           String  @map("name")
+  notes          String? @map("notes")
+
+  intervalMeters  Int?    @map("interval_meters")
+  intervalSeconds Int?    @map("interval_seconds")
+  intervalDays    Int?    @map("interval_days")
+  leadMeters      Int?    @map("lead_meters")
+  leadSeconds     Int?    @map("lead_seconds")
+  leadDays        Int?    @map("lead_days")
+  isEnabled       Boolean @default(true) @map("is_enabled")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  Group        Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([organizationId, groupId])
+  @@map("maintenance_plan_template")
+}
+
+/// Work that was done: the log a resale, a warranty claim or an audit asks for.
+///
+/// A record can stand alone — a repair nobody scheduled is still worth keeping
+/// — which is why `planId` is optional. When it does name a plan, completing it
+/// rolls that plan's interval forward to these readings.
+/// A record is work done, or a problem a device reported that nobody has dealt
+/// with yet. The second is written when an event of a Maintenance-domain type
+/// fires (#116) and stays DETECTED until somebody completes it.
+enum MaintenanceRecordStatus {
+  DETECTED
+  COMPLETED
+}
+
+model MaintenanceRecord {
+  id             String  @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String  @map("organization_id") @db.Uuid
+  vehicleId      String  @map("vehicle_id") @db.Uuid
+  planId         String? @map("plan_id") @db.Uuid
+
+  status        MaintenanceRecordStatus @default(COMPLETED) @map("status")
+  /// The event that detected it. Unique, so a redelivered batch writes one record.
+  sourceEventId String?                 @unique @map("source_event_id") @db.Uuid
+
+  name        String   @map("name")
+  performedAt DateTime @map("performed_at") @db.Timestamptz(3)
+
+  /// The readings when the work was done, in metres and seconds. Taken from the
+  /// vehicle unless somebody typed the number off the invoice.
+  odometerMeters Float? @map("odometer_meters")
+  engineSeconds  Float? @map("engine_seconds")
+
+  /// Money, so not a float — see TripExpense.
+  cost     Decimal? @map("cost") @db.Decimal(12, 2)
+  currency String   @default("USD") @map("currency") @db.Char(3)
+  vendor   String?  @map("vendor")
+  notes    String?  @map("notes")
+  location String?  @map("location")
+
+  /// Who logged it. Kept when they leave: the work still happened.
+  createdById String? @map("created_by_id") @db.Uuid
+  updatedById String? @map("updated_by_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Organization    Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  Vehicle         Vehicle                 @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  MaintenancePlan MaintenancePlan?        @relation(fields: [planId], references: [id], onDelete: SetNull)
+  items           MaintenanceRecordItem[]
+  attachments     MaintenanceAttachment[]
+
+  @@unique([organizationId, id])
+  /// The journal's keyset order: (sort column, id) within an organisation, one
+  /// index per sortable column (routes/maintenance/records.sort.ts). Vehicle is
+  /// not sortable: it is a name on another table.
+  @@index([organizationId, performedAt, id])
+  @@index([organizationId, vehicleId, performedAt, id])
+  @@index([organizationId, name, id])
+  @@index([organizationId, odometerMeters, id])
+  @@index([organizationId, engineSeconds, id])
+  @@index([organizationId, vendor, id])
+  @@index([organizationId, cost, id])
+  @@index([organizationId, planId])
+  @@index([organizationId, status])
+  @@map("maintenance_record")
+}
+
+enum MaintenanceItemKind {
+  PART
+  LABOUR
+}
+
+model MaintenanceRecordItem {
+  organizationId String              @map("organization_id") @db.Uuid
+  id             String              @id @default(uuid(7)) @map("id") @db.Uuid
+  recordId       String              @map("record_id") @db.Uuid
+  record         MaintenanceRecord   @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  kind           MaintenanceItemKind @map("kind")
+  description    String              @map("description")
+  partNumber     String?             @map("part_number")
+  /// Pieces for PART, hours for LABOUR.
+  quantity       Decimal             @map("quantity") @db.Decimal(10, 2)
+  /// Price per piece, or rate per hour.
+  unitPrice      Decimal             @map("unit_price") @db.Decimal(12, 2)
+  position       Int                 @map("position")
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, recordId])
+  @@map("maintenance_record_item")
+}
+
+model MaintenanceAttachment {
+  id             String            @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  recordId       String            @map("record_id") @db.Uuid
+  record         MaintenanceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  fileName       String            @map("file_name")
+  mimeType       String            @map("mime_type")
+  sizeBytes      Int               @map("size_bytes")
+  storageKey     String            @unique @map("storage_key")
+  createdById    String?           @map("created_by_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, recordId])
+  @@map("maintenance_attachment")
+}
+
+/// A document expiry warning already sent: which document, which band
+/// (expiring or expired) and which date. Its own table rather than read back
+/// from Notification rows, which a user may delete, retention removes after
+/// 90 days, and which are never written when nobody has in-app maintenance
+/// alerts on — each of those made the email and the webhook fire again every
+/// morning. A new date is a new row, so editing the expiry re-arms the warning.
+model MaintenanceDocumentAlert {
+  id             String   @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  /// `vehicle-insurance:<vehicleId>`, `vehicle-inspection:<vehicleId>` or
+  /// `driver-license:<driverId>`.
+  documentKey    String   @map("document_key")
+  /// DOCUMENT_EXPIRING or DOCUMENT_EXPIRED.
+  type           String   @map("type")
+  expiry         DateTime @map("expiry") @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, documentKey, type, expiry])
+  @@map("maintenance_document_alert")
+}
+
+/// Where a plan stands against its interval.
+enum MaintenanceStatus {
+  OK
+  DUE_SOON
+  OVERDUE
+}
+
+/// Something sent the other way: from Routly out to a tracker.
+///
+/// Every other table here records what a device told us. This one records what
+/// we told it, and whether the gateway took it — which is a different thing
+/// from whether the device did it. A tracker that is parked in a basement gets
+/// the command when it next connects, and nothing in Routly can know that
+/// moment, so `SENT` means "the gateway accepted it" and never more.
+///
+/// A failed command keeps its row. Cutting a vehicle's engine is the most
+/// serious thing this product can do, and "nothing in the log" is the wrong
+/// answer to who did it — see `RETENTION_RULES` for how long it is held.
+model DeviceCommand {
+  id             String @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  vehicleId      String @map("vehicle_id") @db.Uuid
+
+  type    DeviceCommandType @map("type")
+  /// Type-specific arguments: the text of a CUSTOM command, the index and
+  /// state of an output. Validated per type at the route.
+  payload Json              @default("{}") @map("payload")
+
+  /// Which telemetry provider carried it, copied at send time — a vehicle can
+  /// be moved to another gateway and the history must still say who took it.
+  provider    TelemetryProvider   @map("provider")
+  status      DeviceCommandStatus @default(PENDING) @map("status")
+  /// The gateway's own id for the queued command, when it returns one.
+  providerRef String?             @map("provider_ref")
+  /// Why it failed, in the gateway's words. Null while pending or once sent.
+  error       String?             @map("error")
+
+  /// How long the gateway may hold it for an offline device. Null on rows from
+  /// before the queue existed.
+  ttlSeconds Int?      @map("ttl_seconds")
+  /// `sentAt + ttlSeconds`: past it, a still-`SENT` command is withdrawn and
+  /// marked `EXPIRED`.
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(3)
+  /// What the device answered, as the gateway reported it.
+  response   Json?     @map("response")
+
+  /// Who asked for it. Kept when they leave: the command still happened.
+  requestedById String? @map("requested_by_id") @db.Uuid
+
+  sentAt     DateTime? @map("sent_at") @db.Timestamptz(3)
+  executedAt DateTime? @map("executed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  Vehicle      Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  /// Retention deletes by age across organisations.
+  @@index([createdAt])
+  @@index([organizationId, vehicleId, createdAt])
+  @@index([organizationId, status, expiresAt])
+  @@map("device_command")
+}
+
+/// What a command asks for, in terms no gateway owns.
+///
+/// Each provider maps these onto its own vocabulary, and a provider that
+/// cannot carry one says so rather than sending something approximate.
+enum DeviceCommandType {
+  /// Cut the engine relay. The dangerous one: ADMIN, and refused above
+  /// walking pace.
+  ENGINE_STOP
+  ENGINE_RESUME
+  /// A digital output — a relay, a buzzer, a door lock. `payload.index`.
+  OUTPUT_ON
+  OUTPUT_OFF
+  /// Ask for a position now instead of at the next interval.
+  REQUEST_POSITION
+  REBOOT
+  /// Raw text, straight through to the tracker. `payload.text`.
+  CUSTOM
+}
+
+enum DeviceCommandStatus {
+  /// Written, not yet handed to the gateway.
+  PENDING
+  /// The gateway accepted it. Not the same as the device having done it.
+  SENT
+  FAILED
+  /// The device reported it ran the command.
+  EXECUTED
+  /// Not executed before `expiresAt`; withdrawn from the gateway's queue.
+  EXPIRED
+  /// Withdrawn by an operator while it was still queued.
+  CANCELLED
+}
+
+/// A command an organisation sends often, saved so the next send is one click.
+///
+/// Scoped to a tracker family (`trackerType`, the device type's protocol): a
+/// `setdigout 1` that closes a relay on one family does something else on
+/// another, so a template only appears for vehicles of the family it was
+/// saved from. Null means any — for a type like REQUEST_POSITION that carries
+/// no device vocabulary.
+model CommandTemplate {
+  id             String            @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  name           String            @map("name")
+  trackerType    String?           @map("tracker_type")
+  type           DeviceCommandType @map("type")
+  /// The same shape as `DeviceCommand.payload`.
+  payload        Json              @default("{}") @map("payload")
+  ttlSeconds     Int?              @map("ttl_seconds")
+  createdById    String?           @map("created_by_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, trackerType])
+  @@map("command_template")
+}
+
+/// A reseller in the distribution chain. One table, a self-referencing parent:
+/// an integrator is a partner with no parent, a sub-dealer is a partner whose
+/// parent is another partner. Depth is deliberately not fixed — the chain is
+/// commercial, and a two-level `Integrator`/`Dealer` pair of tables would need a
+/// migration the first time someone sells through a third.
+model Partner {
+  id           String    @id @default(uuid(7)) @map("id") @db.Uuid
+  name         String    @map("name")
+  slug         String    @unique @map("slug")
+  parentId     String?   @map("parent_id") @db.Uuid
+  /// Restrict rather than Cascade: deleting an integrator must not silently take
+  /// its dealers, their pools and their customers' devices with it.
+  parent       Partner?  @relation("PartnerTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children     Partner[] @relation("PartnerTree")
+  contactEmail String?   @map("contact_email")
+  notes        String?   @map("notes")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  credential   PartnerCredential?
+  channels     PartnerChannel[]
+  devices      Device[]
+  Organization Organization[]
+
+  @@index([parentId])
+  @@index([isActive])
+  @@map("partner")
+}
+
+/// The partner's own telematics-platform token, encrypted at rest.
+///
+/// A separate table so that reading a token is always an explicit query against
+/// it — a partner list cannot carry ciphertext to a browser by accident. A
+/// partner without a row inherits the nearest ancestor that has one, which is
+/// how a sub-dealer sells on an integrator's Flespi account.
+model PartnerCredential {
+  id             String          @id @default(uuid(7)) @map("id") @db.Uuid
+  partnerId      String          @unique @map("partner_id") @db.Uuid
+  partner        Partner         @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  provider       PartnerProvider @default(flespi) @map("provider")
+  /// `v1.<salt>.<iv>.<tag>.<ciphertext>`, base64url. See lib/crypto/secretBox.ts.
+  ciphertext     String          @map("ciphertext")
+  /// The last four characters of the plaintext, so the console can say which
+  /// token is stored without being able to show the token.
+  hint           String          @map("hint")
+  /// Bumped when the derivation changes, so an old record stays readable.
+  keyVersion     Int             @default(1) @map("key_version")
+  /// Result of the last `POST …/credential/test`, which is the only thing that
+  /// proves a token still works.
+  lastCheckedAt  DateTime?       @map("last_checked_at") @db.Timestamptz(3)
+  lastCheckOk    Boolean?        @map("last_check_ok")
+  lastCheckError String?         @map("last_check_error")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("partner_credential")
+}
+
+/// A channel as the partner's token sees it. Synced from the provider, never
+/// authored here — `syncedAt` is when we last looked, not when it changed.
+model PartnerChannel {
+  id                String   @id @default(uuid(7)) @map("id") @db.Uuid
+  partnerId         String   @map("partner_id") @db.Uuid
+  partner           Partner  @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  /// The provider's own channel id.
+  providerChannelId String   @map("provider_channel_id")
+  name              String   @map("name")
+  protocolName      String?  @map("protocol_name")
+  isActive          Boolean  @default(true) @map("is_active")
+  syncedAt          DateTime @default(now()) @map("synced_at") @db.Timestamptz(3)
+  devices           Device[]
+
+  @@unique([partnerId, providerChannelId])
+  @@map("partner_channel")
+}
+
+enum ReportRunTrigger {
+  MANUAL
+  SCHEDULE
+  API
+}
+
+enum ReportRunStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum ReportRunDeliveryStatus {
+  SENT
+  FAILED
+}
+
+model ReportRun {
+  id              String              @id @default(uuid(7)) @map("id") @db.Uuid
+  organizationId  String              @map("organization_id") @db.Uuid
+  templateId      String?             @map("template_id") @db.Uuid
+  templateName    String              @map("template_name")
+  trigger         ReportRunTrigger    @map("trigger")
+  requestedById   String?             @map("requested_by_id") @db.Uuid
+  parameters      Json                @map("parameters")
+  status          ReportRunStatus     @default(QUEUED) @map("status")
+  startedAt       DateTime?           @map("started_at") @db.Timestamptz(3)
+  finishedAt      DateTime?           @map("finished_at") @db.Timestamptz(3)
+  rowCount        Int?                @map("row_count")
+  error           String?             @map("error")
+  /// The report, gzipped JSON in object storage; null before it runs and after it expires.
+  resultStorageKey String?            @map("result_storage_key")
+  /// What a list needs without opening the result: `{ type, rowCount, generatedAt }`.
+  summary         Json?               @map("summary")
+  resultExpiresAt DateTime?           @map("result_expires_at") @db.Timestamptz(3)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  Organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template        ReportTemplate?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  requestedBy     User?               @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+  deliveries      ReportRunDelivery[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, templateId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([organizationId, resultExpiresAt])
+  @@index([organizationId, templateId])
+  @@index([organizationId, requestedById])
+  @@index([organizationId, status, startedAt])
+  @@map("report_run")
+}
+
+model ReportRunDelivery {
+  organizationId String                  @map("organization_id") @db.Uuid
+  id             String                  @id @default(uuid(7)) @map("id") @db.Uuid
+  runId          String                  @map("run_id") @db.Uuid
+  recipient      String                  @map("recipient")
+  status         ReportRunDeliveryStatus @map("status")
+  error          String?                 @map("error")
+  sentAt         DateTime?               @map("sent_at") @db.Timestamptz(3)
+  run            ReportRun               @relation(fields: [runId], references: [id], onDelete: Cascade)
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, runId])
+  @@map("report_run_delivery")
+}

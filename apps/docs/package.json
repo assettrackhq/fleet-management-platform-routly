@@ -1,0 +1,35 @@
+{
+  "name": "@routly/docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Routly documentation site: Docusaurus, drawn from the same tokens as the product",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "start": "docusaurus start --port 5270",
+    "build": "docusaurus build",
+    "serve": "docusaurus serve --port 5270",
+    "clear": "docusaurus clear",
+    "type-check": "tsc --noEmit",
+    "clean": "rm -rf build .docusaurus node_modules"
+  },
+  "dependencies": {
+    "@docusaurus/core": "^3.10.2",
+    "@docusaurus/preset-classic": "^3.10.2",
+    "@mdx-js/react": "^3.1.1",
+    "@routly/tokens": "workspace:*",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "^3.10.2",
+    "@docusaurus/plugin-content-docs": "^3.10.2",
+    "@docusaurus/tsconfig": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
+    "@types/react": "~19.3.0",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=20.0"
+  }
+}

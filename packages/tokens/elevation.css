@@ -1,0 +1,51 @@
+/*
+ * ABOUTME: The elevation scale, and the only shadows the product is allowed.
+ * ABOUTME: Defined per mode, because a black shadow on a near-black page is nothing.
+ *
+ * WHY THERE IS A SCALE AT ALL
+ *
+ * The rule the surfaces were built on stands: separation comes from borders
+ * and grounds, not from drop shadows, and a fleet table with a shadow under
+ * every row is a 2014 dashboard. What was here instead was `--shadow-soft:
+ * none` — the decision written as a switch left off — and two shadows tinted
+ * `oklch(0.2 0.02 160)`, a trace of green, on an interface whose whole point
+ * is that the only colour on screen is the colour that means something.
+ *
+ * So: three levels, achromatic, and each one has to earn its place.
+ *
+ *   1  Resting. A card, and the raised option in a segmented control. Barely
+ *      there — it says "this is the near surface", not "this is floating".
+ *   2  Lifted. Hover on something that can be clicked, and a dropdown or a
+ *      popover: things that are over the page rather than in it.
+ *   3  Over everything. A modal, a drawer, the mobile navigation sheet.
+ *
+ * WHY EACH MODE IS WRITTEN OUT
+ *
+ * Tailwind's defaults are `rgb(0 0 0 / 0.05)` and up. On `--background` at
+ * lightness 0.17 that is black on black: every `shadow-xs` and `shadow-sm` in
+ * the app — the card, the view toggle, the select trigger — rendered as
+ * nothing in dark mode, so the whole interface lost a layer the moment the
+ * theme was swapped, and nobody could point at what had changed.
+ *
+ * A dark interface does not get depth from a shadow. It gets it from light
+ * catching the top edge of the nearer surface, which is what the `inset 0 1px`
+ * hairline is. The shadow stays underneath at a much higher alpha to ground
+ * the element; the hairline is what the eye actually reads.
+ *
+ * Tailwind's own `--shadow-xs` and `--shadow-sm` are re-pointed here rather
+ * than left alongside, so a `shadow-sm` copied out of a shadcn snippet lands
+ * on this scale instead of reintroducing the flat-in-dark version.
+ */
+
+:root {
+  /* FleetSight's two shadows: a card at rest, and anything that floats. */
+  --elevation-1: 0 1px 2px oklch(0 0 0 / 0.04), 0 1px 3px oklch(0 0 0 / 0.03);
+  --elevation-2: 0 8px 24px oklch(0 0 0 / 0.1), 0 2px 6px oklch(0 0 0 / 0.06);
+  --elevation-3: 0 8px 24px oklch(0 0 0 / 0.1), 0 2px 6px oklch(0 0 0 / 0.06);
+}
+
+.dark {
+  --elevation-1: 0 1px 2px oklch(0 0 0 / 0.3);
+  --elevation-2: 0 10px 30px oklch(0 0 0 / 0.5);
+  --elevation-3: 0 10px 30px oklch(0 0 0 / 0.5);
+}

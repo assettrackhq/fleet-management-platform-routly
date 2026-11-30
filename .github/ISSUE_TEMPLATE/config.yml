@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & Discussions
+    url: https://github.com/assettrackhq/fleet-management-platform-routly/discussions
+    about: Ask questions, share ideas, and get help here.
+  - name: Security vulnerability
+    url: https://github.com/assettrackhq/fleet-management-platform-routly/security/advisories/new
+    about: Report security issues privately (see .github/SECURITY.md). Do not open a public issue.

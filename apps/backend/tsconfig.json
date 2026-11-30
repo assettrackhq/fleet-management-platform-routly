@@ -1,0 +1,17 @@
+{
+  "extends": "@routly/config/tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "declaration": false,
+    "declarationMap": false
+  },
+  // `scripts/` and the seeds were outside the type check, so a rename in `src/`
+  // broke them silently and `tsc --noEmit` stayed green. The build is tsup, not
+  // tsc, so widening `rootDir` costs nothing: nothing here is emitted.
+  "include": ["src/**/*", "scripts/**/*", "prisma/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

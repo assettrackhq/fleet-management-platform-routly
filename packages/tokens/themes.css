@@ -1,0 +1,91 @@
+/*
+ * ABOUTME: The selectable colour palettes, layered over the base tokens.
+ * ABOUTME: Each is a hue rotation of the brand alone; the surfaces never move.
+ *
+ * Two independent axes, as in the sibling product: the palette (this file) and
+ * the light/dark mode (`.dark`, in the base tokens). Picking "Ocean" does not
+ * decide whether you are in the dark; picking dark does not decide your brand.
+ *
+ * WHY A HUE ROTATION RATHER THAN A PALETTE PER THEME
+ *
+ * `@routly/tokens` states each colour in OKLCH and records the contrast it was
+ * measured at. In OKLCH the first number is perceptual lightness, and contrast
+ * is a function of lightness alone. Keeping every lightness and rotating only
+ * the hue therefore moves the colour while holding the ratio — measured across
+ * all five palettes, the largest drift from the green base is +0.6:1, always
+ * upwards, because green is the least luminous of these hues at a given
+ * lightness. So a palette sets two numbers and inherits every legibility
+ * guarantee the base tokens were built with, instead of restating thirty
+ * colours that would then drift out of step with them.
+ *
+ * Chroma is set per palette too, because hues differ in how saturated they can
+ * look before they shout: the same 0.14 that reads as a confident green reads
+ * as a highlighter in yellow. Everything below scales off that one `--brand-c`,
+ * by the same multipliers the base tokens' own values work out to — accent is
+ * 1.22x the brand chroma there, and 1.22x here.
+ *
+ * WHAT A PALETTE IS NOT ALLOWED TO TOUCH
+ *
+ * The surfaces. This file used to restate all of them with a trace of the
+ * brand hue — `--background: oklch(0.985 0.006 var(--brand-h))`, `--border` at
+ * `0.014`, `--muted` at `0.01` — mirroring what the base tokens then did in
+ * green. Both have stopped: the grounds are chroma 0 now, so that the only
+ * colour on a screen full of fleet data is the colour that means something.
+ * A palette that tinted the page would put that back one theme at a time, and
+ * would additionally have to re-measure every text pairing against a ground it
+ * had moved. It sets the brand; the room stays grey.
+ *
+ * Ceiling: this rotates the brand, not the semantic colours — `--success`,
+ * `--warning`, `--destructive` and `--info` stay put in every palette, because
+ * red meaning danger is not a branding decision. A white-label customer who
+ * needs those moved needs a real palette file, not a rotation.
+ *
+ * The default palette is absent on purpose. It is the base tokens, with no
+ * `data-theme` attribute at all, so the common case costs nothing and no
+ * override can drift from it.
+ */
+
+[data-theme='ocean'] {
+  --brand-h: 245;
+  --brand-c: 0.115;
+}
+[data-theme='indigo'] {
+  --brand-h: 285;
+  --brand-c: 0.115;
+}
+[data-theme='amber'] {
+  --brand-h: 70;
+  --brand-c: 0.115;
+}
+[data-theme='crimson'] {
+  --brand-h: 20;
+  --brand-c: 0.12;
+}
+[data-theme='slate'] {
+  /* Barely a hue at all — the palette for anyone who wants the product to have
+     no opinion. At this chroma the active nav item is grey on grey, so it is
+     the one palette where position, not colour, is what marks it. */
+  --brand-h: 250;
+  --brand-c: 0.02;
+}
+
+/* ── Light ──────────────────────────────────────────────────────────────── */
+
+/*
+ * A palette rotates the accent only. The primary is near-black in every
+ * palette, as in FleetSight: the accent is the one hue on screen, so it is the
+ * one thing a palette needs to move.
+ */
+[data-theme] {
+  --accent: oklch(0.54 calc(var(--brand-c) * 1.9) var(--brand-h));
+  --ring: var(--accent);
+  --sidebar-primary: var(--accent);
+  --sidebar-ring: var(--accent);
+  --chart-1: var(--accent);
+}
+
+/* ── Dark ───────────────────────────────────────────────────────────────── */
+
+.dark[data-theme] {
+  --accent: oklch(0.68 calc(var(--brand-c) * 1.39) var(--brand-h));
+}

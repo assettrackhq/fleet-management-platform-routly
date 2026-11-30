@@ -1,0 +1,52 @@
+# Metrics, the half of observability this stack was missing.
+#
+# Loki has collected logs since the beginning and its ruler posts to
+# Alertmanager, so a log-shaped problem already pages someone. Metrics had no
+# collector at all: the backend has exposed `/metrics` — request rates and
+# durations, webhook messages stored, skipped and failed, rate-limit rejections
+# — and nothing has ever scraped them.
+#
+# Alertmanager is shared with Loki's ruler rather than run twice, so a metric
+# alert and a log alert arrive by the same route and are silenced together.
+
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  # The application's own counters. `plugins/metrics.ts` registers them and
+  # `plugins.ts` excludes `/metrics` from request logging, so scraping it does
+  # not fill Loki with a line every thirty seconds.
+  - job_name: routly-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['backend:3001']
+    # Unauthenticated, and correct here: this reaches the backend over the
+    # internal network, only docker-compose.prod.yml publishes 3001 at all and
+    # then on 127.0.0.1, and nginx refuses /api/metrics from outside. Set
+    # METRICS_TOKEN and uncomment this if something else can reach the backend
+    # port. Prometheus does not interpolate environment variables, so the token
+    # has to arrive as a mounted file rather than as `credentials:` written here.
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/metrics-token
+
+  # Datastore health. The architecture notes have told
+  # operators to "scrape PostgreSQL, ClickHouse, and Redis with their own
+  # exporters" for as long as it has existed, while the compose files shipped
+  # none. This is the first of the three.
+  - job_name: postgres
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']

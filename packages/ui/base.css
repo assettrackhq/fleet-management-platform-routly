@@ -1,0 +1,453 @@
+/* Base layer: the ground, the scrollbars, the focus ring, and the handful of
+   touch helpers the mobile screens rely on. */
+
+@layer base {
+  /*
+    Tailwind v4 defaults every border to `currentcolor`; without this the app
+    would need an explicit border colour on every element that draws one.
+  */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border);
+  }
+
+  html.light {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  /*
+    The base size the interface is drawn at.
+
+    Tailwind sets no font-size on `body`, so anything that did not carry an
+    explicit `text-*` utility rendered at the browser's 16px default — visibly
+    larger than the 13.5px everything around it was set in, and impossible to
+    move from one place. Stating it here makes the scale in `theme.css` the
+    single source for how big the application is.
+  */
+  body {
+    @apply bg-background text-foreground;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    /* FleetSight's feature set: Inter's open digits and tabular figures
+       everywhere, so numbers never jitter between renders. */
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'tnum';
+  }
+
+  /*
+    Inter carries real tabular figures, so a column of numbers lines up without
+    a monospace. Applied to the elements that hold data rather than globally:
+    in running prose, proportional figures are the better-looking default and
+    nothing is being compared down a column.
+  */
+  table,
+  .tabular-figures,
+  [data-slot='metric-value'] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Scrollbars: present enough to grab, quiet enough to ignore. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--foreground) 18%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--foreground) 30%, transparent);
+  background-clip: content-box;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 28%, transparent) transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* A scroll box that hides part of its content fades at that edge, since a
+   hidden scrollbar (and every touch screen) says nothing. `useOverflowEdges`
+   sets the data attributes; without them the mask is fully opaque. */
+.edge-fade,
+.edge-fade-y {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image: linear-gradient(
+    var(--fade-dir, to right),
+    transparent,
+    black var(--fade-start),
+    black calc(100% - var(--fade-end)),
+    transparent
+  );
+}
+
+.edge-fade-y {
+  --fade-dir: to bottom;
+}
+
+.edge-fade[data-overflow-start],
+.edge-fade-y[data-overflow-start] {
+  --fade-start: 1.5rem;
+}
+
+.edge-fade[data-overflow-end],
+.edge-fade-y[data-overflow-end] {
+  --fade-end: 1.5rem;
+}
+
+/* A table whose first column is pinned hides nothing behind its start edge,
+   and a fade there would only dim the pinned cell. */
+.edge-fade-end[data-overflow-start] {
+  --fade-start: 0px;
+}
+
+/* Native date and time fields.
+   The browser draws the calendar button as a dark glyph regardless of theme, so
+   on the dark surface it was black on near-black — an invisible control on
+   every filter row in the app. */
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator,
+input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  filter: var(--calendar-indicator-filter);
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator:hover,
+input[type='time']::-webkit-calendar-picker-indicator:hover,
+input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* A bare <select> in a form drew the platform's own arrow, flush against the
+   border, beside fields that all draw theirs. Every select that has not opted
+   into its own arrow (`appearance-none` plus an icon) gets the same chevron. */
+@layer base {
+  select:not([multiple]):not([class*='appearance-none']) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.625rem center;
+    background-size: 1rem;
+  }
+}
+
+/* Unlayered on purpose: the room for the arrow has to win over the `px-*`
+   every one of these selects carries, or the label runs under it. */
+select:not([multiple]):not([class*='appearance-none']) {
+  padding-right: 2.25rem;
+}
+
+/* Focus: visible on both grounds, and never painted over by a neighbour.
+   Layered, so a control that draws its own focus ring — `outline-none` plus a
+   `ring` — can opt out; unlayered it outranked every utility, and the command
+   palette's input wore a hard blue rectangle inside its own frame. */
+@layer base {
+  *:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Safe areas.
+   viewport-fit=cover in index.html lets the page paint under the notch and the
+   home indicator, which is what makes an installed app look native. These are
+   what stop real content from landing there. The fallback keeps them harmless
+   on every device that has no insets. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Touch sizing.
+   The project's own accessibility rule is a 44px minimum target, and the app
+   shipped 37px: the base button is `h-10`, `sm` is `h-9`, and a hit area that
+   size is measurably harder to land on. Three helper classes existed for this
+   and were used exactly zero times — a per-component fix that never reached
+   the components.
+
+   Doing it under `pointer: coarse` instead applies it everywhere a finger is
+   actually the input device, without inflating the dense desktop layout the
+   product is designed around.
+
+   Checkboxes and radios are deliberately left alone: they are square by
+   definition, and growing them to 44px moves them out of line with their own
+   labels. They get their tap area from the label or card wrapping them. */
+@media (pointer: coarse), (max-width: 767px) {
+  button:not([role='switch']):not([role='checkbox']),
+  [role='button'],
+  select,
+  summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* A switch is a drawn track, and forced to 44px square it became a blue
+     disc. It keeps its shape and takes the finger-sized target from an
+     invisible margin around it instead. */
+  button[role='switch'] {
+    position: relative;
+  }
+
+  button[role='switch']::after {
+    content: '';
+    position: absolute;
+    inset: -12px -4px;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+  textarea {
+    min-height: 44px;
+    /* Under 16px iOS zooms the whole page when the field takes focus, and does
+       not zoom back out. This is the fix for that, not a typography choice. */
+    font-size: 16px;
+  }
+
+  /* Links that stand in for a row, not for a word.
+     The rule above never covered `a`, and could not be widened to it: a link
+     inside a paragraph forced to 44px tears the line it sits in. These three
+     positions are structural — a cell, a list item, a nav — where the link is
+     the whole row and a finger is aiming at it. The fleet list was the case
+     that showed it: every vehicle name was a 20px target. */
+  td > a,
+  th > a,
+  li > a,
+  nav a {
+    min-height: 44px;
+  }
+
+  /* And a min-height does nothing to an inline box, which is what most of
+     those are until something says otherwise. */
+  td > a,
+  th > a,
+  li > a,
+  nav a {
+    display: flex;
+    align-items: center;
+  }
+
+  /* A link deeper in a cell or a definition — a vehicle chip, a driver name, a
+     date — is a value the stacked card is made of, and a finger aims at it as
+     it would at a row. Inline-flex keeps a chip the width of its words while
+     giving the box a height to grow; tabs get the same, links in prose do not. */
+  td a,
+  th a,
+  dd a,
+  [role='tab'] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* A tap that paints a grey box over a card looks like a rendering fault. */
+@media (pointer: coarse) {
+  button,
+  [role='button'],
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Stacked tables.
+   Below `md` a table row becomes a card and each cell a label/value line, with
+   the label injected from the header by the Table component. Everything on one
+   screen, read top to bottom, which is the axis a phone already scrolls.
+
+   Keyed to the attribute rather than a class so a table opts out by passing
+   `stacked={false}` rather than by remembering to omit something. The Table
+   sets it below its own breakpoint, `md` or `lg`; this query is the ceiling. */
+@media (max-width: 1023px) {
+  table[data-stacked='true'],
+  table[data-stacked='true'] tbody,
+  table[data-stacked='true'] tr,
+  table[data-stacked='true'] td {
+    display: block;
+    width: auto;
+  }
+
+  /* The header's text has moved into the cells; leaving it visible would print
+     every column name twice. `display: none` rather than a visually-hidden
+     class because the cell labels carry the same information. */
+  table[data-stacked='true'] thead {
+    display: none;
+  }
+
+  /* Each row its own card, FleetSight's: white on the grey page, a hairline
+     and the card shadow, the cells inside separated by hairlines of their own. */
+  table[data-stacked='true'] tr {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    box-shadow: var(--shadow-xs);
+    margin-bottom: 0.5rem;
+    padding: 0.25rem 0;
+    overflow: hidden;
+  }
+
+  /* The label pushes everything after it to the right edge, so a cell with an
+     icon and a line of text keeps them together instead of spreading them
+     across the card. */
+  table[data-stacked='true'] td {
+    display: flex;
+    align-items: center;
+    /* `safe` keeps a value wider than the card from spilling left over its own
+       label; it wraps instead, because its children may shrink. */
+    justify-content: safe flex-end;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    text-align: right;
+    max-width: none;
+    font-size: var(--text-base);
+  }
+
+  table[data-stacked='true'] td > * {
+    min-width: 0;
+  }
+
+  table[data-stacked='true'] td + td {
+    border-top: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+  }
+
+  /* A value that truncates on a desktop row has the whole width of the card
+     here; cut at 20rem it read as a broken URL. */
+  table[data-stacked='true'] td.truncate,
+  table[data-stacked='true'] td .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  table[data-stacked='true'] td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 45%;
+    text-align: left;
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--muted-foreground);
+    margin-right: auto;
+    padding-right: 0.5rem;
+  }
+
+  /* The rows are the cards now, so a Card around the table would put a card in
+     a card: it gives up its frame and its padding below md. */
+  [data-slot='card']:has(> div > table[data-stacked='true']),
+  [data-slot='card']:has(> table[data-stacked='true']) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    overflow: visible;
+  }
+
+  /* A selection column has no header text either, and as a line of its own it
+     was a card's whole first row holding one checkbox. It rides in the card's
+     top corner instead, and the line under it leaves room for it. */
+  table[data-stacked='true'] tr:has(> td:first-child[data-label=''] input[type='checkbox']),
+  table[data-stacked='true'] tr:has(> td:first-child[data-label=''] [role='checkbox']) {
+    position: relative;
+  }
+
+  table[data-stacked='true'] td:first-child[data-label='']:has(input[type='checkbox'], [role='checkbox']) {
+    position: absolute;
+    top: 0.25rem;
+    left: 0;
+    min-height: 2.5rem;
+    border: 0;
+  }
+
+  table[data-stacked='true'] td:first-child[data-label='']:has(input[type='checkbox'], [role='checkbox']) + td {
+    border-top: 0;
+    padding-left: 2.75rem;
+  }
+
+  /* An action column has an empty header, so it gets a full-width row of its
+     own instead of a blank label and a lonely chevron. */
+  table[data-stacked='true'] td[data-label='']::before {
+    content: none;
+  }
+
+  table[data-stacked='true'] td[data-label=''] {
+    justify-content: flex-end;
+  }
+}
+
+/* Pinned column names.
+   `stickyHeader` on the Table component sets the attribute; the component's own
+   note says why the wrapper has to be the vertical scroller for this to do
+   anything at all. Keyed to the attribute for the same reason the stacking
+   rules above are: the alternative is five conditional variants on every
+   header cell.
+
+   The hairline is drawn by the cell rather than inherited from the row, because
+   a sticky cell leaves its row's border behind at the top of the scroll, and
+   the header would then sit on the rows with nothing between them. */
+table[data-sticky-header='true'] thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+table[data-sticky-header='true'] thead th::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+}
+
+/* `SearchInput` draws its own clear button, and `type="search"` makes WebKit and
+   Chrome draw one too — so every search field in the app showed two crosses side
+   by side. The native one goes; ours stays, because it is the one that is styled,
+   keyboard reachable and labelled. */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}

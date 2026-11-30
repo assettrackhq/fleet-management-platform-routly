@@ -1,0 +1,63 @@
+import type { RuFuelModule } from '../ru/fuelModule.js';
+
+export const enFuelModule: RuFuelModule = {
+  fuelModule: {
+    title: 'Fuel module',
+    settingsDescription:
+      "The fleet's values. Any of them can be changed for one unit in its properties.",
+    groups: {
+      general: 'Calculation',
+      fill: 'Fills',
+      drain: 'Drains',
+      filtration: 'Filtration',
+      consumption: 'Consumption',
+    },
+    fields: {
+      enabled: 'Calculate fuel',
+      levelSensors: 'Level sensors',
+      minFillLiters: 'Minimum fill',
+      fillSettleMs: 'Time for the level to settle',
+      ignoreFillWhileMoving: 'Ignore fills while moving',
+      fillMergeMs: 'Merge fills within',
+      minDrainLiters: 'Minimum drain',
+      maxDrainRateLps: 'Maximum drain rate',
+      detectDrainWhileMoving: 'Detect drains while moving',
+      drainIgnition: 'Detect drains with ignition',
+      drainTimeThresholdMs: 'Sudden means faster than',
+      drainMergeMs: 'Merge drains within',
+      smoothingWindow: 'Smoothing (readings)',
+      noiseFilterLiters: 'Ignore changes below',
+      maxJumpLiters: 'Ignore jumps above',
+      movingSpeedKmh: 'Moving means faster than',
+      consumptionMethod: 'Consumption method',
+      normLPer100Km: 'Norm while moving',
+      normIdleLPerHour: 'Norm while idling',
+      seasonalMultiplier: 'Seasonal multiplier',
+      seasonalMonths: 'Multiplier months',
+    },
+    options: {
+      drainIgnition: { any: 'Always', off: 'Off only', on: 'On only' },
+      consumptionMethod: { sensor: 'By level sensor', rate: 'By rate norm' },
+    },
+    units: {
+      l: 'L',
+      s: 's',
+      min: 'min',
+      lps: 'L/s',
+      kmh: 'km/h',
+      readings: 'pcs',
+      lPer100: 'L/100 km',
+      lPerHour: 'L/h',
+      x: '×',
+    },
+    hints: {
+      levelSensors: 'Several tanks are summed into one level. None chosen: the first level sensor.',
+      noLevelSensors: 'This unit has no fuel level sensor, nor a value measured in litres.',
+      consumptionRate: 'Consumption = distance × norm + idling time × norm.',
+    },
+    default: 'Default: {{value}}',
+    firstLevelSensor: 'the first level sensor',
+    yes: 'yes',
+    no: 'no',
+  },
+};

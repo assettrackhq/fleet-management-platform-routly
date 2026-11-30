@@ -1,0 +1,8 @@
+{
+  "label": "User guide",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "The web app, screen by screen, written around the tasks people do in it."
+  }
+}

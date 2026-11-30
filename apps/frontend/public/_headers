@@ -1,0 +1,17 @@
+# The demo is the application, not a marketing page, and it should not compete
+# with routly.app in search. A crawler sees an empty shell here — every route
+# renders in JavaScript — and `_redirects` answers any path at all with a 200,
+# so the set of indexable URLs on this host is unbounded. `noindex` is sent as
+# a header rather than only as a meta tag so it also covers the JSON, the
+# service worker and everything else that is not HTML.
+/*
+  X-Robots-Tag: noindex, nofollow
+
+# Never cache the entry HTML or the mock service worker, so demo updates
+# propagate immediately. Hashed assets in /assets are immutable.
+/index.html
+  Cache-Control: no-store
+/mockServiceWorker.js
+  Cache-Control: no-store
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

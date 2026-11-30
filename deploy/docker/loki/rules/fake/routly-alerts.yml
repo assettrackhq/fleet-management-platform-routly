@@ -1,0 +1,108 @@
+# Loki ruler alert rules.
+#
+# The directory matters: with `auth_enabled: false` Loki files everything under
+# the tenant `fake`, and the ruler only loads rules from `<rules dir>/fake/`.
+# Rules placed directly in `<rules dir>/` are never evaluated, and nothing
+# says so. An `alertmanager_url` pointing at a container that does not exist
+# fails just as quietly. Keep new rules in this directory.
+
+groups:
+  - name: routly-ingest
+    interval: 1m
+    rules:
+      # Catches a total ingest outage on minute 15.
+      # `absent_over_time` rather than `count_over_time(...) < 1`
+      # on purpose: when a selector matches nothing at all Loki returns no series,
+      # so a comparison never fires — precisely in the total-silence case that
+      # matters most.
+      - alert: TelemetryIngestSilent
+        expr: |
+          absent_over_time({app="routly"} |= "Webhook processed" [15m])
+        for: 0m
+        labels:
+          severity: critical
+          component: ingest
+        annotations:
+          summary: 'No telemetry received for 15 minutes'
+          description: >-
+            No webhook has been processed in 15 minutes. Devices were reporting
+            continuously before this. Check DNS for the ingest hostname, the
+            provider's stream configuration, and its API token before touching
+            the backend — the backend staying healthy is the usual case.
+
+      # Webhooks arriving but nothing persisted. `absent_over_time` cannot see
+      # this: the traffic is there, the writes are not.
+      - alert: TelemetryStoredZero
+        expr: |
+          sum(sum_over_time({app="routly"} |= "Webhook processed" | json | unwrap stored | __error__="" [10m])) == 0
+        for: 5m
+        labels:
+          severity: critical
+          component: ingest
+        annotations:
+          summary: 'Telemetry arriving but nothing is being stored'
+          description: 'Webhooks are being processed, yet stored=0 across the last 10 minutes.'
+
+      - alert: TelemetryStorageErrors
+        expr: |
+          sum(count_over_time({app="routly"} |= "Failed to insert telemetry batch" [5m])) > 0
+        for: 0m
+        labels:
+          severity: critical
+          component: ingest
+        annotations:
+          summary: 'Telemetry writes are failing'
+          description: 'The telemetry backend rejected a batch in the last 5 minutes.'
+
+  - name: routly-errors
+    interval: 1m
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate({app="routly", level="error"}[5m])) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'High error rate detected'
+          description: 'Error rate is {{ $value }} errors/sec'
+
+      - alert: CriticalError
+        expr: |
+          sum(count_over_time({app="routly", level="error"} |~ "CRITICAL|fatal|panic"[1m])) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Critical error detected'
+
+      # Was `avg_over_time({app="routly"} | json | responseTime > 5000 [5m])`,
+      # which is not valid LogQL — a range aggregation needs an `unwrap`, so the
+      # rule failed to parse and the whole group with it.
+      - alert: SlowRequests
+        expr: |
+          avg_over_time({app="routly"} | json | unwrap responseTime | __error__="" [5m]) > 3000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Slow requests detected'
+          description: 'Mean response time is {{ $value }}ms over 5 minutes'
+
+      - alert: AuthFailureSpike
+        expr: |
+          sum(rate({app="routly"} |~ "auth.login.failure"[5m])) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'High authentication failure rate'
+
+      - alert: DatabaseErrors
+        expr: |
+          sum(rate({app="routly"} |~ "DatabaseError|ECONNREFUSED|timeout"[5m])) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Database connectivity issues'

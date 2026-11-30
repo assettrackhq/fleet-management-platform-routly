@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>Routly</title>
+  <!-- The LogoMark of the web app (packages/ui/src/Logo.tsx): the same
+       three primitives scaled to fill the tile, as the app's own favicon does.
+       #1f1f1f is the primary token and #fcfcfc is the primary-foreground token, written out because an SVG used as an image cannot
+       read the page's custom properties. -->
+  <rect width="32" height="32" rx="7" fill="#1f1f1f"/>
+  <g transform="translate(0.5 0.15) scale(1.35)" stroke="#fcfcfc" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <circle cx="6" cy="18" r="2.5" fill="#fcfcfc" stroke="none"/>
+    <path d="M6 15.5V10a3 3 0 0 1 3-3h2.5"/>
+    <circle cx="15.5" cy="7" r="3"/>
+  </g>
+</svg>

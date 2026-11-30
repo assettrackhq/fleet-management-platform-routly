@@ -1,0 +1,25 @@
+apiVersion: 1
+
+# The `uid`s are fixed on purpose: provisioned dashboards reference their
+# datasource by uid, and a generated one changes on every fresh volume — which
+# leaves every panel pointing at a datasource that no longer exists.
+datasources:
+  - name: Loki
+    uid: routly-loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: true
+    editable: false
+
+  # Metrics. Loki stays the default so existing dashboards and the explore tab
+  # open where people expect; this is queried by uid.
+  - name: Prometheus
+    uid: routly-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: false
+    editable: false
+    jsonData:
+      timeInterval: 30s

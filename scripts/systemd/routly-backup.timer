@@ -1,0 +1,15 @@
+[Unit]
+Description=Run the Routly backup nightly
+
+[Timer]
+# 03:17 rather than 03:00: every cron job on every server in the world fires on
+# the hour, and a dump competing with six other jobs for the same disk is how a
+# backup window turns into a slow morning.
+OnCalendar=*-*-* 03:17:00
+# A machine that was off at 03:17 backs up when it comes back, instead of
+# skipping a day and nobody noticing until the day it matters.
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,26 @@
+{
+  "name": "@routly/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "The palette, in one file, for every surface that renders the product",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./tokens.json": "./tokens.json",
+    "./themes.css": "./themes.css",
+    "./elevation.css": "./elevation.css"
+  },
+  "files": [
+    "tokens.css",
+    "tokens.json",
+    "themes.css",
+    "elevation.css",
+    "build.mjs"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "type-check": "echo 'no source to type-check'",
+    "test": "node build.mjs --check"
+  }
+}

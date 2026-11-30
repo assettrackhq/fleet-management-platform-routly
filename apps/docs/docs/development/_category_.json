@@ -1,0 +1,8 @@
+{
+  "label": "Development",
+  "position": 10,
+  "link": {
+    "type": "generated-index",
+    "description": "Working in the monorepo: tooling, commands, tests, the design system and contribution rules."
+  }
+}

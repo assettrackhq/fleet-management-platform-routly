@@ -1,0 +1,56 @@
+name: Form e2e
+
+# Submits the demo's key react-hook-form forms on a production build and checks
+# each one saves (apps/frontend/e2e/forms.mjs). Only a production build runs the
+# React Compiler, which once left a form's values empty without the dev server
+# or a unit test noticing (#479).
+#
+# Manual only, for the reason infra.yml is: it builds the frontend and drives a
+# browser, which is too much for every push on an account whose Actions minutes
+# have run out before. It is a release gate: run it before tagging a release,
+# and after touching a form, `react-hook-form`, the React Compiler setup or
+# apps/frontend/scripts/rhfNoMemo.mjs. Actions → Form e2e → Run workflow, or
+# `gh workflow run e2e.yml`. The same check runs locally with
+# `pnpm --filter @routly/frontend e2e`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  forms:
+    name: Forms save on a production build
+    # Pinned for the reason set out in ci.yml: `ubuntu-latest` migrates to
+    # Ubuntu 26 on 19 October 2026 and would move under us.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace dependencies
+        run: pnpm --filter "@routly/frontend^..." build
+
+      - name: Generate route tree
+        run: pnpm --filter @routly/frontend routes:generate
+
+      # forms.mjs drives the Google Chrome the runner image already has
+      # (`channel: 'chrome'`), so no browser download is needed.
+      - name: Run the form check
+        run: pnpm --filter @routly/frontend e2e

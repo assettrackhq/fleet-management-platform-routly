@@ -1,0 +1,8 @@
+{
+  "label": "API",
+  "position": 8,
+  "link": {
+    "type": "generated-index",
+    "description": "Authentication, conventions, the OpenAPI contract, the SDK and the ingest webhooks."
+  }
+}

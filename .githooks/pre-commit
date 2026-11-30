@@ -1,0 +1,19 @@
+#!/bin/sh
+#
+# The first thing CI checks is formatting, and it was the commonest reason main
+# went red: a commit that was never run through Biome, found out about four
+# minutes after the push. The same check, on the files being committed, costs a
+# second here.
+#
+# Checks rather than rewrites. This worktree is shared by several sessions at
+# once, and a hook that wrote to a file would also restage whatever else
+# somebody had in it.
+#
+# Installed by `pnpm install` (the `prepare` script points core.hooksPath here).
+# Skip it once with `git commit --no-verify`.
+
+if ! pnpm exec biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true; then
+  echo
+  echo "Biome would change the files above. Run: pnpm exec biome check --write <files>"
+  exit 1
+fi

@@ -1,0 +1,43 @@
+# Findings gitleaks has already seen and that are not secrets.
+#
+# One fingerprint per line, as `<commit>:<file>:<rule>:<line>`. gitleaks prints
+# these in its report, so the way to add one is to run the scan and copy the
+# fingerprint rather than to assemble it by hand:
+#
+#   gitleaks git . --config .gitleaks.toml --report-format json --report-path /tmp/leaks.json
+#
+# This file is only for a value that is already in history and cannot be taken
+# out of it. A secret that is genuinely live belongs in a rotation, not here,
+# and a placeholder that has not been committed yet should be written so it does
+# not look like a credential in the first place — see `[allowlist]` in
+# .gitleaks.toml for the prefixes that are recognised as placeholders.
+
+# A 32-character hex string used as the metrics bearer token in a unit test. It
+# authenticates nothing and never did: the test registers the plugin with it and
+# then scrapes its own instance. The literal has since been replaced with words,
+# so only this one commit carries it — but the nightly scan covers seven days
+# and the push scan covers whatever range arrives, and neither can be told about
+# a commit that is already written.
+65fd2e5c896950ad292907b0a72d01c3e95ed8fa:backend/src/plugins/__tests__/metrics.test.ts:generic-api-key:81
+
+# The password of the throwaway SUPER_ADMIN the admin-users integration test
+# signs up in its own test database. It was a phrase of words, which the generic
+# rule reads as a key; it now uses a placeholder prefix, and these are the two
+# commits that carried the old literal before that.
+bd246cb019b2a07ddbc6840061c86ad2d00363be:backend/src/test/integration/adminUsersSession.test.ts:generic-api-key:28
+3bf4ddaee0b4b13c79b00393a0e9655509834c51:backend/src/test/integration/adminUsersSession.test.ts:generic-api-key:28
+
+# The docs site's curl examples carried `rk_REPLACE_ME` as the API key, which
+# the curl-auth-header rule reads as a credential. They now use the
+# `your_` placeholder .gitleaks.toml allows; these are the commits that
+# carried the old one.
+f0dd2297041b2562f0e65427a224da37cc7983c5:docs-site/docs/api/authentication.md:curl-auth-header:24
+f0dd2297041b2562f0e65427a224da37cc7983c5:docs-site/docs/api/overview.md:curl-auth-header:29
+03678e1f9237d335e6a35a66c8211fc53ca4b909:docs-site/docs/concepts/odometer-and-engine-hours.md:curl-auth-header:25
+03678e1f9237d335e6a35a66c8211fc53ca4b909:docs-site/docs/concepts/api-keys.md:curl-auth-header:20
+
+# A made-up API key in the rate-limit key test: the test feeds it to the key
+# builder and checks that the bucket name never contains it. It authenticates
+# nothing. It now uses the `change_me` placeholder; this is the commit that
+# carried the old literal.
+2e914beca57247badaf82fecb41f6e64634d6a51:apps/backend/src/plugins/__tests__/rateLimitKey.test.ts:generic-api-key:62

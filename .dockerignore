@@ -1,0 +1,42 @@
+# Dependencies
+node_modules
+**/node_modules
+
+# Build output
+**/dist
+**/.next
+**/out
+
+# Development files
+.git
+.gitignore
+**/.env*
+!.env.example
+
+# IDE
+.vscode
+.idea
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Tests
+**/coverage
+**/__tests__
+**/*.test.ts
+**/*.spec.ts
+Tests/
+
+# Documentation
+*.md
+!README.md
+
+# Config files not needed in build
+.prettierrc*
+tsconfig.tsbuildinfo

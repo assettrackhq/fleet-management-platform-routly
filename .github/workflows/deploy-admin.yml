@@ -1,0 +1,246 @@
+name: Deploy admin
+
+# Rebuilds admin.routly.app from this repository.
+#
+# A console deployed by hand from a laptop is rebuilt only when somebody
+# remembers to, and drifts from the backend it administers in between. This
+# job rebuilds it with every change.
+#
+# It ships a static bundle, not an image: nginx on the deploy host already serves
+# the console and proxies /api to the backend on the same host, so the session
+# cookie is first-party. Which host is the repository variable ROUTLY_HOST. A container would add an
+# image, a registry push and a compose service to deliver 660 kB of files.
+
+on:
+  push:
+    branches: [main]
+    # An allow-list, not `paths-ignore`: this repository is mostly backend, and
+    # without it every backend commit would rebuild and republish a bundle whose
+    # bytes did not change. The two packages are here because the console
+    # imports them from source rather than from a built `dist`.
+    paths:
+      - 'apps/admin/**'
+      - 'packages/tokens/**'
+      - 'packages/ui/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-admin.yml'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Publish even when the build is identical to what is live'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# The newest main wins. A superseded deploy publishes bytes that are already out
+# of date, and the server keeps whichever finished last, which need not be the
+# newest one.
+concurrency:
+  group: deploy-admin
+  cancel-in-progress: false
+
+# Where to ship is configuration, not code. Variables (Settings → Secrets and
+# variables → Actions → Variables): ROUTLY_HOST (required), ROUTLY_USER,
+# ROUTLY_ADMIN_ROOT, ROUTLY_ADMIN_URL, ROUTLY_TAILSCALE. deploy/README.md has
+# the table.
+env:
+  ROUTLY_HOST: ${{ vars.ROUTLY_HOST }}
+  ROUTLY_USER: ${{ vars.ROUTLY_USER || 'root' }}
+  ROUTLY_TAILSCALE: ${{ vars.ROUTLY_TAILSCALE }}
+  ROOT: ${{ vars.ROUTLY_ADMIN_ROOT || '/var/www/admin.routly.app' }}
+  URL: ${{ vars.ROUTLY_ADMIN_URL || 'https://admin.routly.app' }}
+
+jobs:
+  deploy:
+    name: Build and publish the admin console
+    # Secrets exist only here; a fork has none, so the job is skipped there.
+    if: github.repository == 'assettrackhq/fleet-management-platform-routly'
+    # Pinned for the reason set out in ci.yml: `ubuntu-latest` migrates to
+    # Ubuntu 26 on 19 October 2026 and would move under us.
+    runs-on: ubuntu-24.04
+    steps:
+      # Before anything is built, because a missing OAuth client surfaces as a
+      # Tailscale connection failure and sends you looking at the host.
+      #
+      # None of them present is "not wired up yet", not a failure: the job says
+      # so and stops, and `./deploy/ship-admin.sh` is the way to deploy until
+      # they exist. A red check on every push to main for a state nobody has
+      # configured teaches people to ignore red checks. Some but not all of them
+      # is a real mistake and fails. The Tailscale pair is only wanted when
+      # ROUTLY_TAILSCALE is `true`, for a host that is reachable over a tailnet.
+      - name: Check the deploy credentials
+        id: credentials
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          ADMIN_DEPLOY_SSH_KEY: ${{ secrets.ADMIN_DEPLOY_SSH_KEY }}
+        run: |
+          names="ROUTLY_HOST ADMIN_DEPLOY_SSH_KEY"
+          [ "$ROUTLY_TAILSCALE" = "true" ] && names="$names TS_OAUTH_CLIENT_ID TS_OAUTH_SECRET"
+          total=0 present=0 missing=
+          for name in $names; do
+            total=$((total + 1))
+            if [ -n "${!name}" ]; then present=$((present + 1)); else missing="$missing $name"; fi
+          done
+          if [ "$present" -eq "$total" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$present" -eq 0 ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No deploy configuration is set, so nothing was" \
+                 "published. deploy/README.md says what ROUTLY_HOST and" \
+                 "ADMIN_DEPLOY_SSH_KEY are and how to create them. Until they" \
+                 "exist, ship with ./deploy/ship-admin.sh."
+          else
+            echo "::error::Missing repository variable or secret:$missing, while the" \
+                 "others are set. deploy/README.md says what each one is."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.credentials.outputs.ready == 'true'
+
+      - name: Setup pnpm
+        if: steps.credentials.outputs.ready == 'true'
+        uses: pnpm/action-setup@v6
+
+      # .nvmrc, for the same reason CI reads it: one Node across the Dockerfiles,
+      # a contributor's `nvm use` and every workflow.
+      - name: Setup Node
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.credentials.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+
+      # `@routly/tokens` resolves to a generated `tokens.json` as well as the CSS
+      # beside it. `^...` is "the dependencies of, excluding itself".
+      - name: Build workspace dependencies
+        if: steps.credentials.outputs.ready == 'true'
+        run: pnpm --filter "@routly/admin^..." build
+
+      # routeTree.gen.ts is generated and gitignored. The Vite plugin writes it
+      # during `build`, but type-check runs first and fails with TS2307 without it.
+      - name: Generate route tree
+        if: steps.credentials.outputs.ready == 'true'
+        run: pnpm --filter @routly/admin routes:generate
+
+      # This publishes a console that administers every tenant, so it does not go
+      # out on a build that merely compiled.
+      - name: Type-check
+        if: steps.credentials.outputs.ready == 'true'
+        run: pnpm --filter @routly/admin type-check
+
+      - name: Unit tests
+        if: steps.credentials.outputs.ready == 'true'
+        run: pnpm --filter @routly/admin test
+
+      - name: Build the console
+        if: steps.credentials.outputs.ready == 'true'
+        run: pnpm --filter @routly/admin build
+
+      # The path filter above is a proxy for "the console changed", and a coarse
+      # one: a comment, a test edit, or a lockfile bump for a backend dependency
+      # all match it and all produce a byte-identical bundle. This is the exact
+      # question instead. Every file, its path and its content, in a stable
+      # order — not just index.html, because Vite chains its content hashes
+      # through the JS but `public/` ships unhashed.
+      - name: Fingerprint the build
+        if: steps.credentials.outputs.ready == 'true'
+        id: fingerprint
+        run: |
+          hash=$(cd apps/admin/dist && find . -type f -print0 | LC_ALL=C sort -z \
+            | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          echo "Built $hash"
+          # Written after the digest is taken, so it is never part of its own
+          # input. It ships with the bundle, which makes the deployed site the
+          # record of what is deployed: there is no cache to expire and nothing
+          # to keep in step.
+          printf '%s\n' "$hash" > apps/admin/dist/build-hash.txt
+          printf '%s\n' "${GITHUB_SHA::7}" > apps/admin/dist/build-sha.txt
+
+      - name: Compare with what is already published
+        if: steps.credentials.outputs.ready == 'true'
+        id: published
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then
+            echo "Forced by workflow_dispatch."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The vhost answers an unknown path with index.html and a 200, so
+          # anything that is not a digest is read as "no fingerprint published
+          # yet" and the deploy goes ahead. Every way this can be wrong errs
+          # towards publishing.
+          live=$(curl -fsS --max-time 20 "$URL/build-hash.txt" \
+            | tr -d '[:space:]' || true)
+          case "$live" in
+            "${{ steps.fingerprint.outputs.hash }}")
+              echo "Already published. Nothing to do."
+              echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      # A host that takes SSH over a tailnet only: the runner joins it for the
+      # length of the job as an ephemeral tagged node. The tag is what the
+      # tailnet's ACL grants SSH to; see deploy/README.md.
+      - name: Join the tailnet
+        if: steps.published.outputs.changed == 'true' && env.ROUTLY_TAILSCALE == 'true'
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Publish the bundle
+        if: steps.published.outputs.changed == 'true'
+        env:
+          SSH_KEY: ${{ secrets.ADMIN_DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          # The host key is pinned on first use rather than prompted for.
+          ssh-keyscan -T 20 "$ROUTLY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          bundle="$RUNNER_TEMP/admin-dist.tgz"
+          tar czf "$bundle" -C apps/admin/dist .
+          stamp=$(date +%Y%m%d-%H%M%S)
+          ssh -i ~/.ssh/deploy -o BatchMode=yes "$ROUTLY_USER@$ROUTLY_HOST" "set -e
+            remote=\$(mktemp)
+            trap 'rm -f \"\$remote\"' EXIT
+            cat > \"\$remote\"
+            rm -rf $ROOT.bak-$stamp && cp -a $ROOT $ROOT.bak-$stamp
+            # A glob would not match a dotfile, and ._ AppleDoubles written
+            # by a macOS tar survive every deploy after it on exactly that.
+            find $ROOT -mindepth 1 -delete && tar xzf \"\$remote\" -C $ROOT
+            chown -R www-data:www-data $ROOT
+            # Keep the three most recent, so a rollback has somewhere to go and
+            # /var does not fill with nine months of bundles.
+            ls -1dt $ROOT.bak-* 2>/dev/null | tail -n +4 | xargs -r rm -rf" \
+            < "$bundle"
+
+      # The console is behind a login, so this checks it is served and that the
+      # API it talks to is answering through the same vhost — not that anything
+      # inside it works.
+      - name: Verify
+        if: steps.published.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          curl -fsS -o /dev/null -w "$URL/            %{http_code}\n" "$URL/"
+          curl -fsS -o /dev/null -w "$URL/api/health  %{http_code}\n" "$URL/api/health"
+          live=$(curl -fsS --max-time 20 "$URL/build-hash.txt" \
+            | tr -d '[:space:]')
+          if [ "$live" != "${{ steps.fingerprint.outputs.hash }}" ]; then
+            echo "::error::Published ${{ steps.fingerprint.outputs.hash }} but the" \
+                 "site reports '$live'. Roll back with ./deploy/ship-admin.sh --rollback."
+            exit 1
+          fi
+          echo "Published $live"

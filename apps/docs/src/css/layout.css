@@ -1,0 +1,159 @@
+/*
+ * Navbar and sidebar: the frontend's rail and top bar, translated.
+ * The row is `NAV_ROW` from `@routly/ui` — 13px medium, a 12px corner,
+ * `px-2 py-1.5` — with the active row on `--sidebar-accent` and the accent as a
+ * marker in the gutter.
+ */
+:root {
+  --ifm-navbar-height: 3.5rem;
+  --ifm-navbar-background-color: var(--card);
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-padding-horizontal: 1rem;
+  --ifm-navbar-link-color: var(--muted-foreground);
+  --ifm-navbar-link-hover-color: var(--foreground);
+  --ifm-navbar-link-active-color: var(--sidebar-accent-foreground);
+  --ifm-navbar-item-padding-horizontal: 0.75rem;
+  --ifm-navbar-item-padding-vertical: 0.375rem;
+
+  --doc-sidebar-width: 15.5rem;
+  --ifm-menu-color: var(--muted-foreground);
+  --ifm-menu-color-active: var(--sidebar-accent-foreground);
+  --ifm-menu-color-background-active: var(--sidebar-accent);
+  --ifm-menu-color-background-hover: color-mix(in oklch, var(--sidebar-accent) 60%, transparent);
+  --ifm-menu-link-padding-vertical: 0.375rem;
+  --ifm-menu-link-padding-horizontal: 0.5rem;
+
+  --ifm-footer-background-color: var(--background);
+  --ifm-footer-color: var(--muted-foreground);
+  --ifm-footer-link-color: var(--muted-foreground);
+  --ifm-footer-link-hover-color: var(--foreground);
+  --ifm-footer-padding-vertical: 2rem;
+
+  --ifm-toc-border-color: var(--border);
+  --ifm-breadcrumb-item-background-active: var(--sidebar-accent);
+  --ifm-breadcrumb-color-active: var(--sidebar-accent-foreground);
+}
+
+/* --- Navbar -------------------------------------------------------------- */
+
+.navbar {
+  border-bottom: 1px solid var(--border);
+}
+
+.navbar__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.navbar__logo img {
+  transition: transform 200ms ease-out;
+}
+
+.navbar__brand:hover .navbar__logo img {
+  transform: scale(1.05);
+}
+
+.navbar__brand:hover {
+  text-decoration: none;
+}
+
+.navbar__link {
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 150ms, color 150ms;
+}
+
+.navbar__link:hover {
+  background: var(--ifm-menu-color-background-hover);
+  text-decoration: none;
+}
+
+.navbar__link--active,
+.navbar__link--active:hover {
+  background: var(--sidebar-accent);
+}
+
+.navbar__items--right > .navbar__item:not(.navbar__link) {
+  margin-left: 0.25rem;
+}
+
+/* The mode toggle: the round ghost icon button of the app's top bar. */
+[class*='toggleButton'] {
+  border-radius: 999px;
+  color: var(--muted-foreground);
+}
+
+[class*='toggleButton']:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.navbar-sidebar,
+.navbar-sidebar__brand {
+  background: var(--card);
+}
+
+/* --- Doc sidebar --------------------------------------------------------- */
+
+.theme-doc-sidebar-container {
+  border-right: 1px solid var(--sidebar-border);
+  background: var(--sidebar);
+}
+
+.theme-doc-sidebar-menu {
+  /* Room on the left for the accent marker. */
+  padding: 0.75rem 0.75rem 0.75rem 0.875rem;
+}
+
+.menu__link,
+.menu__list-item-collapsible {
+  border-radius: var(--radius);
+}
+
+.menu__link {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 150ms, color 150ms;
+}
+
+.menu__list-item:not(:first-child) {
+  margin-top: 0.125rem;
+}
+
+/* A group label: the 11px muted heading of the app's rail. */
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.theme-doc-sidebar-item-category-level-1:not(:first-child) {
+  margin-top: 0.75rem;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  position: relative;
+}
+
+.menu__link--active:not(.menu__link--sublist)::before {
+  content: '';
+  position: absolute;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  left: -0.5rem;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--sidebar-primary);
+}
+
+.menu__list-item-collapsible--active {
+  background: transparent;
+}
+
+.menu__caret::before,
+.menu__link--sublist-caret::after {
+  opacity: 0.6;
+}

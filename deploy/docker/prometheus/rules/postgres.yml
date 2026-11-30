@@ -1,0 +1,52 @@
+# Deliberately narrow: only what a log line cannot tell you.
+#
+# `docker/loki/rules/` already alerts on the ingest pipeline — telemetry gone
+# silent, arriving but not stored, writes failing, error rates. Those are
+# statements the application makes about itself, and it can only make them
+# while it is running and talking to a database.
+#
+# These are the cases where nothing gets logged because nothing gets as far as
+# logging: the database is gone, or the pool is full and every request is
+# queued behind it.
+
+groups:
+  - name: postgres
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'PostgreSQL is not answering'
+          description: >-
+            The exporter cannot reach the database. Every write the webhook
+            accepts is being lost from this point, and with
+            TELEMETRY_BACKEND=postgres — what `docker-compose.yml` defaults to,
+            and what the backend falls back to when nothing sets it — that is
+            the telemetry as well as the metadata.
+
+      - alert: PostgresConnectionsNearLimit
+        expr: >-
+          sum(pg_stat_activity_count) by (instance)
+          / on (instance) pg_settings_max_connections > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'PostgreSQL connections at {{ $value | humanizePercentage }} of the limit'
+          description: >-
+            Past the limit the database refuses new connections and the
+            application fails in ways that look like network faults. Raise
+            max_connections or find what is holding them.
+
+      - alert: PostgresExporterDown
+        expr: up{job="postgres"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'No database metrics are being collected'
+          description: >-
+            The alerts above cannot fire while this is true. A monitor that has
+            stopped looks exactly like a system with nothing wrong.

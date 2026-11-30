@@ -1,0 +1,13 @@
+// `z.coerce.boolean()` is JS truthiness: every non-empty string is true, so
+// `?active=false` read as true (#184). Matched on the syntax tree, so a call
+// split across lines is caught too. Query flags use `queryBoolean()` from
+// apps/backend/src/schemas/common.ts (or `queryBoolean` from @routly/shared).
+
+language js
+
+or {
+  `$z.coerce.boolean()`,
+  `$z.coerce.boolean($_)`
+} as $hit where {
+  register_diagnostic(span=$hit, message="z.coerce.boolean() reads any non-empty string, \"false\" included, as true. Use queryBoolean() for query flags.", severity="error")
+}

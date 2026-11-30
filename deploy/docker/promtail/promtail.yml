@@ -1,0 +1,73 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: routly-backend
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: name
+            values: ['routly-backend']
+
+    relabel_configs:
+      - source_labels: ['__meta_docker_container_name']
+        target_label: container
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        target_label: service
+
+    pipeline_stages:
+      # No `docker:` stage here on purpose. With docker_sd_configs the target
+      # reads the Docker API, which already demultiplexes the stream, so what
+      # reaches the pipeline is the backend's own pino JSON. A `docker:` stage
+      # would look for `log`/`stream`/`time` keys and error on every line.
+      - json:
+          expressions:
+            level: level
+            msg: msg
+            requestId: requestId
+            userId: userId
+            organizationId: organizationId
+            errorFingerprint: errorFingerprint
+            operation: operation
+            responseTime: responseTime
+            statusCode: statusCode
+
+      # Only `level` becomes a label, and `service` arrives from relabelling
+      # above. Everything else stays in the line and is filtered at query time
+      # with `| json | organizationId="..."`: a label combination is a stream in
+      # Loki, and one stream per organisation × error signature is how a log
+      # store falls over. `errorFingerprint` in particular is unbounded.
+      - labels:
+          level:
+
+      - static_labels:
+          app: routly
+
+  # The rest of the stack. Plain text rather than JSON, so no parsing stage —
+  # but when ingest goes quiet the answer is often in nginx's log or Postgres's,
+  # and neither was collected at all.
+  - job_name: routly-infra
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 30s
+        filters:
+          - name: name
+            values: ['routly-nginx', 'routly-postgres', 'routly-clickhouse', 'routly-redis']
+
+    relabel_configs:
+      - source_labels: ['__meta_docker_container_name']
+        target_label: container
+      - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
+        target_label: service
+
+    pipeline_stages:
+      - static_labels:
+          app: routly-infra

@@ -1,0 +1,303 @@
+/*
+ * Tokens into utilities: the colour names, the type scale, the control-height
+ * ladder, the radius ladder, the elevation aliases and the animations.
+ *
+ * It lived in `apps/frontend/src/globals.css` while the admin console carried a
+ * second copy of its own: the colour names and nothing else — no type scale, no
+ * control-height ladder, no elevation — so the console rendered at the browser's
+ * 16px default beside a product set in 14px, which was the single largest
+ * difference between the two. One file, both apps, and `@routly/tokens`
+ * underneath it supplying the values.
+ */
+
+/*
+ * `inline` matters: it makes each utility emit `var(--token)` at the point of
+ * use rather than baking in the value resolved at `:root`, which is what lets
+ * `.dark` re-point a token and have the whole app follow.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  /* The ground a segmented control's track is cut into. See @routly/tokens. */
+  --color-surface-sunken: var(--surface-sunken);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-surface-foreground: var(--brand-surface-foreground);
+
+  --color-overlay: var(--overlay);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-table-header: var(--table-header-bg);
+  --color-table-row-hover: var(--table-row-hover);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-error-foreground: var(--error-foreground);
+  --color-info-foreground: var(--info-foreground);
+
+  /* Fleet vocabulary, so a status is named rather than coloured by hand. */
+  --color-status-moving: var(--success);
+  --color-status-active: var(--info);
+  --color-status-idle: var(--warning);
+  --color-status-parked: var(--muted-foreground);
+  --color-status-offline: var(--error);
+
+  /* Categorical hues — an event type differs in kind, not in severity, so the
+     four signal colours cannot carry it. See the note in `@routly/tokens`. */
+  --color-event-blue: var(--event-blue);
+  --color-event-green: var(--event-green);
+  --color-event-red: var(--event-red);
+  --color-event-yellow: var(--event-yellow);
+  --color-event-cyan: var(--event-cyan);
+  --color-event-orange: var(--event-orange);
+  --color-event-indigo: var(--event-indigo);
+  --color-event-purple: var(--event-purple);
+  --color-event-teal: var(--event-teal);
+  --color-event-amber: var(--event-amber);
+  --color-event-sky: var(--event-sky);
+
+  --color-severity-info: var(--info);
+  --color-severity-warning: var(--warning);
+  --color-severity-error: var(--error);
+  --color-severity-critical: var(--error);
+
+  --color-admin-bg: var(--table-header-bg);
+  --color-admin-border: var(--border);
+  --color-admin-text: var(--foreground);
+  --color-admin-muted: var(--muted-foreground);
+
+  /* FleetSight's radius ladder, derived from `--radius` (12px): 8px for a
+     chip or a small control, 12px for a card, a field or a nav row, 16px for
+     something floating. `rounded-full` is the pill every button wears. */
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@theme {
+  /*
+   * FleetSight's stacks, unchanged. Inter is named but not bundled, so on a
+   * machine without it the interface is set in the platform face — SF Pro on a
+   * Mac, Segoe on Windows — which is how FleetSight itself renders. Monospace
+   * for IMEIs, identifiers and coordinates goes to the platform mono first.
+   */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* `ui-monospace` is Safari's alone and Chrome cannot reach SF Mono by name,
+     so without Menlo and Consolas a plate or a key fell through to Courier. */
+  --font-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Tailwind's own grid unit, as FleetSight uses it. */
+  --spacing: 0.25rem;
+
+  --tracking-normal: 0rem;
+  --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
+  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-wide: calc(var(--tracking-normal) + 0.025em);
+  --tracking-wider: calc(var(--tracking-normal) + 0.05em);
+  --tracking-widest: calc(var(--tracking-normal) + 0.1em);
+
+  /*
+   * FleetSight's sizes, fixed rather than fluid: 11px for a chip, 12px for a
+   * column header or a hint, 13px for navigation, 14px for body and table
+   * cells, 15px for a card title, 17px for a page title, 26px for a metric.
+   */
+  --text-2xs: 0.6875rem; /* 11px — chips, group labels, sub-labels */
+  --text-2xs--line-height: 1.35;
+  --text-xs: 0.75rem; /* 12px — column headers, hints, deltas */
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.8125rem; /* 13px — navigation, small buttons, segmented options */
+  --text-sm--line-height: 1.45;
+  --text-base: 0.875rem; /* 14px — body, table cells, fields */
+  --text-base--line-height: 1.45;
+  --text-lg: 0.9375rem; /* 15px — card and section titles */
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.0625rem; /* 17px — page titles */
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.375rem; /* 22px — a secondary figure */
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 1.5rem; /* 24px */
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 1.625rem; /* 26px — the metric value */
+  --text-4xl--line-height: 1;
+
+  --text-xs-mobile: 0.75rem;
+  --text-xs-mobile--line-height: 1.2;
+  --text-sm-mobile: 0.875rem;
+  --text-sm-mobile--line-height: 1.25;
+  --text-base-mobile: 1rem;
+  --text-base-mobile--line-height: 1.5;
+  --text-lg-mobile: 1.125rem;
+  --text-lg-mobile--line-height: 1.75;
+  --text-xl-mobile: 1.25rem;
+  --text-xl-mobile--line-height: 1.75;
+
+  /*
+   * One ladder for how tall a control is.
+   *
+   * Measured on the fleet overview, which is one toolbar and one filter row:
+   * the map controls were 26px, the view toggle and the refresh button 29px, a
+   * sidebar row 32px, the search field and the top-bar buttons 37px, and the
+   * account button 45px. Five heights in one glance, none of them agreeing,
+   * because `Button` was sized against the 13px type while `Input` and
+   * `SelectTrigger` kept shadcn's `h-10` from before the scale came down — so
+   * a search box stood 5px taller than the button beside it and nothing in the
+   * row shared a baseline.
+   *
+   * Four steps, and a control picks the one that matches what it sits next to:
+   *   sm  32px  a control inside another control — a map button, a table's
+   *             own toolbar, the clear button in a field
+   *   md  36px  the default. Buttons, inputs, selects, tabs, filter rows
+   *   lg  40px  a primary action standing alone, and a form field on a page
+   *             that is only a form
+   *   xl  40px  the top bar, which is four controls in 56px of chrome and the
+   *             only row reachable by thumb on a phone
+   *
+   * None of this reaches a finger: `base.css` still grows every control to
+   * 44px under `pointer: coarse`, which is where a touch floor belongs — it is
+   * a fact about the input device, not about how dense the interface is drawn.
+   */
+  --spacing-control-sm: 2rem;
+  --spacing-control: 2.25rem;
+  --spacing-control-lg: 2.5rem;
+  --spacing-control-xl: 2.5rem;
+
+  --spacing-touch: 44px;
+  --spacing-touch-lg: 56px;
+  --spacing-sidebar: 15.5rem;
+  --spacing-sidebar-collapsed: 4rem;
+
+  /*
+   * Elevation. The values, and why there are only three, are in
+   * `@routly/tokens/elevation.css`; this is only the wiring that turns them
+   * into utilities.
+   *
+   * Tailwind's own `xs` and `sm` are re-pointed at the scale on purpose: they
+   * ship as fixed `rgb(0 0 0 / …)`, which is invisible on a near-black page,
+   * and they were already in use on the card, the view toggle and the select
+   * trigger — so dark mode was quietly losing a layer at every one of them.
+   *
+   * `--shadow-soft` was `none`: the decision not to have resting shadows,
+   * written as a switch left off, on three elements that did want one. It is
+   * the resting level now. The `medium`/`strong` names stay so their call
+   * sites keep working, and they are the same two things they always were:
+   * something over the page, and something over everything.
+   */
+  --shadow-xs: var(--elevation-1);
+  --shadow-sm: var(--elevation-1);
+  --shadow-soft: var(--elevation-1);
+  --shadow-md: var(--elevation-2);
+  --shadow-medium: var(--elevation-2);
+  --shadow-lg: var(--elevation-3);
+  --shadow-strong: var(--elevation-3);
+
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-spin-slow: spin 3s linear infinite;
+  --animate-shimmer: shimmer 1.5s ease-in-out infinite;
+  --animate-slide-in-left: slide-in-left 0.2s ease-out;
+  --animate-slide-in-bottom: slide-in-bottom 0.3s ease-out;
+  --animate-slide-out-bottom: slide-out-bottom 0.3s ease-out;
+  --animate-fade-in: fade-in 0.2s ease-out;
+  /* Content arriving on a route change. Short, and it rises by 4px rather than
+     sliding: a longer or larger move turns navigating between two dense
+     screens into waiting for an animation, which is the failure mode of every
+     dashboard that discovered transitions. `prefers-reduced-motion` cuts it to
+     nothing in `base.css`. */
+  --animate-enter: enter 0.18s ease-out both;
+
+  --ease-bounce-soft: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --breakpoint-xs: 475px;
+
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes slide-in-left {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-in-bottom {
+    0% {
+      transform: translateY(100%);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-out-bottom {
+    0% {
+      transform: translateY(0);
+    }
+    100% {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes fade-in {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes enter {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

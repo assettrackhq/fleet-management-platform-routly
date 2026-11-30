@@ -1,0 +1,44 @@
+{
+  "name": "@routly/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed client for the Routly fleet management API, generated from its OpenAPI document.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/assettrackhq/fleet-management-platform-routly.git",
+    "directory": "packages/sdk"
+  },
+  "scripts": {
+    "generate": "openapi-typescript openapi.json --output src/schema.ts",
+    "build": "tsup src/index.ts --format esm --dts",
+    "dev": "tsup src/index.ts --format esm --dts --watch",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@routly/config": "workspace:*",
+    "openapi-typescript": "^7.10.0",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  }
+}
