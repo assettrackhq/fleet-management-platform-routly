@@ -60,19 +60,25 @@ jobs:
             exit 1
           }
 
+  # One job per image and platform, each on a runner of that architecture.
+  # arm64 used to be built on amd64 under QEMU, and that was more than slow:
+  # `prisma generate` panicked inside its WebAssembly schema parser under
+  # emulation ("panicked at psl/parser-database/src/types/index_fields.rs")
+  # while the same step passed natively, so the backend image could not be
+  # published at all. Each job pushes its image by digest only; `manifests`
+  # below joins the two digests under the release tags.
   images:
-    name: Publish ${{ matrix.image }}
+    name: Build ${{ matrix.image }} (${{ matrix.arch }})
     needs: verify
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
-      # For the build-provenance attestation below.
-      id-token: write
-      attestations: write
     strategy:
       fail-fast: false
       matrix:
+        image: [backend, frontend, nginx]
+        platform: [linux/amd64, linux/arm64]
         include:
           - image: backend
             context: .
@@ -83,17 +89,89 @@ jobs:
           - image: nginx
             context: deploy/docker/nginx
             file: deploy/docker/nginx/Dockerfile
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG_NAME }}
 
-      # arm64 through emulation, which is slow — a Vite build under QEMU costs
-      # minutes rather than seconds. Acceptable for something that runs on a
-      # tag. If it ever stops being acceptable, the fix is a matrix over native
-      # runners and a `docker buildx imagetools create` to join the manifests.
-      - name: Setup QEMU
-        uses: docker/setup-qemu-action@v4
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Sign in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Labels only (version, revision, source). The tags are applied once both
+      # platforms exist, in `manifests`.
+      - name: Work out the labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+
+      - name: Build and push by digest
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=ghcr.io/${{ github.repository }}-${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
+          # What is in the image and how it was built, pushed as OCI
+          # attestations beside it — so someone running this can answer "which
+          # commit is this, and does it contain the library in the advisory"
+          # without trusting a tag.
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=release-${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.image }}-${{ matrix.arch }}
+
+      - name: Keep the digest for the manifest job
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.image }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  manifests:
+    name: Publish ${{ matrix.image }}
+    needs: images
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      # For the build-provenance attestation below.
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [backend, frontend, nginx]
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digest-${{ matrix.image }}-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digests
 
       - name: Setup Buildx
         uses: docker/setup-buildx-action@v4
@@ -111,41 +189,36 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+          images: ${{ env.IMAGE }}
           tags: |
             type=semver,pattern={{version}},value=${{ env.TAG_NAME }}
             type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG_NAME }}
             type=raw,value=latest
 
-      - name: Build and push
-        id: push
-        uses: docker/build-push-action@v7
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          # What is in the image and how it was built, pushed as OCI
-          # attestations beside it — so someone running this can answer "which
-          # commit is this, and does it contain the library in the advisory"
-          # without trusting a tag.
-          sbom: true
-          provenance: mode=max
-          cache-from: type=gha,scope=release-${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=release-${{ matrix.image }}
+      - name: Join the platforms under the release tags
+        id: join
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          digests=(*)
+          test "${#digests[@]}" -eq 2
+          args=()
+          while read -r tag; do args+=(-t "$tag"); done \
+            < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          docker buildx imagetools create "${args[@]}" "${digests[@]/#/$IMAGE@sha256:}"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$DOCKER_METADATA_OUTPUT_VERSION" \
+            --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       - name: Attest the build
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: ghcr.io/${{ github.repository }}-${{ matrix.image }}
-          subject-digest: ${{ steps.push.outputs.digest }}
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.join.outputs.digest }}
           push-to-registry: true
 
   publish:
     name: GitHub release
-    needs: images
+    needs: manifests
     runs-on: ubuntu-24.04
     permissions:
       contents: write
