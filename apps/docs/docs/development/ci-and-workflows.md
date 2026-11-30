@@ -33,7 +33,7 @@ No workflow builds this site. Serve it with `pnpm docs:dev` and verify links wit
 
 ## Dependency updates
 
-Dependabot (`.github/dependabot.yml`) opens one grouped pull request a week for npm and one for GitHub Actions, each gated by CI like any other change; the Security workflow's audit is what notices a new advisory. Review the `pnpm.overrides` block periodically: empty it, install, run `pnpm audit`, and drop whatever no longer does work.
+Updates are made by hand, in a pull request gated by CI like any other change; nothing opens version-update pull requests. Dependabot did, and its pnpm lockfiles for this workspace failed to install (`ERR_PNPM_BROKEN_LOCKFILE`), while a lone major of an Expo package cannot work outside an SDK upgrade anyway. The Security workflow's audit is what notices a new advisory. Review the `pnpm.overrides` block periodically: empty it, install, run `pnpm audit`, and drop whatever no longer does work.
 
 ## Source files
 
