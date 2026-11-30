@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@routly/shared": "workspace:*",
-    "msw": "^3.0.2"
+    "msw": "^3.0.8"
   },
   "devDependencies": {
     "@routly/config": "workspace:*",
@@ -55,6 +55,6 @@
     "ajv": "^8.20.0",
     "tsup": "^8.5.1",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   }
 }
