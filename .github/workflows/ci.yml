@@ -222,5 +222,11 @@ jobs:
             exit 1
           fi
 
+      # The ClickHouse service starts empty. The sensor-statistics suites read
+      # from it for real (CLICKHOUSE_MOCK=false) and die with "Database routly
+      # does not exist" until the schema is applied, exactly as on a deployment.
+      - name: Apply ClickHouse migrations
+        run: pnpm --filter @routly/backend ch:migrate
+
       - name: Run integration tests
         run: pnpm --filter @routly/backend test:integration
