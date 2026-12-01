@@ -8,8 +8,8 @@
 # so the stage reconstructs a minimal workspace: the workspace manifest plus the
 # config package, with the install run from the root.
 #
-# fleet-telematics-engine is not a workspace member: it comes from npm. Until it
-# is published the backend links a sibling checkout, which this image cannot see.
+# fleet-telematics-engine is not a workspace member: stage 2 installs it like any
+# other dependency, from the tarball on its GitHub release until it is on npm.
 FROM node:26-alpine AS shared-builder
 RUN apk add --no-cache libc6-compat
 WORKDIR /app

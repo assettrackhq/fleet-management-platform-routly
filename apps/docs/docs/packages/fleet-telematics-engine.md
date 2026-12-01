@@ -24,7 +24,7 @@ Routly picks the PostgreSQL or ClickHouse store in `plugins/telemetry/`.
 
 ## Install
 
-Until the package is on npm, `apps/backend/package.json` links a sibling checkout of the engine repository (`link:../../../fleet-telematics-engine/packages/fleet-telematics-engine`). Build it there with `pnpm build` before type-checking the backend. Docker and CI builds of the backend need the published package.
+Until the package is on npm, `apps/backend/package.json` installs the tarball attached to the engine's [GitHub release](https://github.com/assettrackhq/fleet-telematics-engine/releases). To take a new version, point the URL at the new release. To work on the engine and Routly together, swap the URL for `link:` to a local checkout of the engine and do not commit that.
 
 ## Licence
 
