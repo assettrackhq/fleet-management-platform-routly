@@ -64,9 +64,9 @@ Gateways must treat any non-2xx as not delivered and redeliver with backoff. On 
 ## Source files
 
 - `apps/backend/src/routes/webhook/index.ts`
-- `apps/backend/src/services/telemetry-providers/flespi/auth.ts`
-- `apps/backend/src/services/telemetry-providers/traccar/index.ts`
-- `apps/backend/src/services/telemetry-providers/generic/index.ts`
+- [`fleet-telematics-engine/src/ingest/providers/flespi/auth.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/providers/flespi/auth.ts)
+- [`fleet-telematics-engine/src/ingest/providers/traccar/index.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/providers/traccar/index.ts)
+- [`fleet-telematics-engine/src/ingest/providers/generic/index.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/providers/generic/index.ts)
 - `apps/backend/src/plugins/webhookBuffer/index.ts`
 - `apps/backend/.env.example`
 

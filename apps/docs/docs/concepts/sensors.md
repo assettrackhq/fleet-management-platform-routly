@@ -48,9 +48,9 @@ The admin console sensor-mappings page lists, previews, edits, and deletes mappi
 
 ## Source files
 
-- `apps/backend/src/services/sensors/definitions.ts`: definition document, `sources` chains, `calibrate`
+- [`fleet-telematics-engine/src/ingest/sensors/definitions.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/sensors/definitions.ts): definition document, `sources` chains, `calibrate`
 - `apps/backend/src/services/sensors/mappings.ts`: shared mapping resolution, Redis cache `sensor-definitions`, 600 second TTL
-- `apps/backend/src/services/sensors/resolve.ts`: reading a sensor from a message
+- [`fleet-telematics-engine/src/ingest/sensors/resolve.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/sensors/resolve.ts): reading a sensor from a message
 - `apps/backend/src/routes/admin/sensor-mappings/index.ts`: admin API for mappings
 - `apps/backend/src/routes/vehicles/sensors.ts`: per-vehicle Sensor rows
 - `apps/backend/prisma/schema.prisma`: model `SensorMapping`

@@ -178,12 +178,12 @@ grants cover.
 
 - `apps/backend/src/services/driving/scoreCore.ts`: the formula, levels and gate, pure functions
 - `apps/backend/src/services/driving/fetch.ts`: the two indexed reads, violations and trips
-- `apps/backend/src/services/calculators/engine/builtins/behavior.ts`: the criteria, their tiers and weights
-- `apps/backend/src/services/analysis-config/schemas.ts`: the `drivingScore` settings and their defaults
+- [`fleet-telematics-engine/src/analytics/calculators/engine/builtins/behavior.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/engine/builtins/behavior.ts): the criteria, their tiers and weights
+- [`fleet-telematics-engine/src/analytics/analysis-config/schemas.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/analysis-config/schemas.ts): the `drivingScore` settings and their defaults
 - `apps/backend/src/routes/analytics/driving/index.ts`: `/v1/analytics/driving/*`
-- `apps/backend/src/services/eco/EcoScoringEngine.ts`: Efficiency weights, redistribution, formula
+- [`fleet-telematics-engine/src/analytics/eco/EcoScoringEngine.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/eco/EcoScoringEngine.ts): Efficiency weights, redistribution, formula
 - `apps/backend/src/routes/analytics/ecodriving.ts`: `/v1/analytics/ecodriving`
-- `apps/backend/src/services/analysis-config/defaults.ts`: the `SCORING` profile defaults
+- [`fleet-telematics-engine/src/analytics/analysis-config/defaults.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/analysis-config/defaults.ts): the `SCORING` profile defaults
 
 ## Related
 
