@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
+import type { MessageContext } from 'fleet-telematics-analytics';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ActiveDriverState } from '../../../plugins/redis/types.js';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { MessageContext } from '../../calculators/index.js';
 import { resetDriverIdentificationService } from '../../drivers/DriverIdentificationService.js';
 
 const ORG_ID = 'org-1';

@@ -1,6 +1,6 @@
+import { IntervalEngine } from 'fleet-telematics-analytics';
 import { expect, it } from 'vitest';
-
-import { IntervalEngine } from '../../services/calculators/engine/IntervalEngine.js';
+import { routlyContext } from '../../services/calculators/routlyContext.js';
 import { app, message, orgId, prisma, vehicleId } from './intervalEngine.fixture.js';
 export function cases2() {
   /**
@@ -41,7 +41,7 @@ export function cases2() {
     });
 
     try {
-      await new IntervalEngine(app).process([
+      await new IntervalEngine(routlyContext(app)).process([
         {
           vehicleId,
           organizationId: orgId,
@@ -78,7 +78,7 @@ export function cases2() {
   });
 
   it('writes nothing for a fleet whose calculators never activate', async () => {
-    await new IntervalEngine(app).process([
+    await new IntervalEngine(routlyContext(app)).process([
       {
         vehicleId,
         organizationId: orgId,

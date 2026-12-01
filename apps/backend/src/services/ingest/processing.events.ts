@@ -1,12 +1,13 @@
 import type { FastifyInstance } from 'fastify';
-import type { ActiveDriverState } from '../../plugins/redis/types.js';
-import type { Event, NormalizedMessage } from '../../types/index.js';
-import { IntervalEngine } from '../calculators/engine/IntervalEngine.js';
 import {
   getCalculatorNames,
+  IntervalEngine,
   type MessageContext,
   processMessagesBatch,
-} from '../calculators/index.js';
+} from 'fleet-telematics-analytics';
+import type { ActiveDriverState } from '../../plugins/redis/types.js';
+import type { Event, NormalizedMessage } from '../../types/index.js';
+import { routlyContext } from '../calculators/routlyContext.js';
 import { trackDiagnosticCodes } from '../diagnostics/DiagnosticCodeService.js';
 import { type AccumulatorReadings, AccumulatorService } from '../sensors/AccumulatorService.js';
 import { evaluateDynamicEventsBatch } from './index.js';
@@ -136,7 +137,10 @@ export async function processEvents(
   // mistake in one fleet's calculator must not reject another fleet's
   // telemetry, and the events above are already written either way.
   try {
-    const result = await new IntervalEngine(fastify).process(forEngine, accumulators);
+    const result = await new IntervalEngine(routlyContext(fastify)).process(
+      forEngine,
+      accumulators
+    );
 
     if (result.intervalsWritten > 0) {
       fastify.log.debug({ intervals: result.intervalsWritten }, 'Interval engine closed intervals');

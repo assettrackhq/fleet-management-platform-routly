@@ -1,9 +1,4 @@
-import type { Event } from './event.js';
-
-export interface CalculatorResult {
-  newState: Record<string, unknown>;
-  events: Event[];
-}
+export {};
 
 interface JWTPayload {
   sub: string;

@@ -1,5 +1,5 @@
-import { deepMerge } from '../../lib/deepMerge.js';
-import type { AlertOverride } from '../analysis-config/defaults.js';
+import type { AlertOverride } from 'fleet-telematics-analytics';
+import { deepMerge } from 'fleet-telematics-analytics';
 import type { EventTypeWithConfig, MergedEventConfig } from './eventConfigTypes.js';
 
 /**

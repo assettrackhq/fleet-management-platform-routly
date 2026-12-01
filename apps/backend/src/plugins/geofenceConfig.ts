@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
-import { GeofenceConfigLoader } from '../services/calculators/index.js';
+import { GeofenceConfigLoader } from '../services/calculators/GeofenceConfigLoader.js';
 
 /**
  * GeofenceConfigLoader plugin.

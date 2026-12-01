@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { deepMerge } from '../../lib/deepMerge.js';
+import { deepMerge } from 'fleet-telematics-analytics';
 import { requireOrganizationId } from '../../plugins/tenant.js';
 import type { AlertOverride } from '../../services/analysis-config/index.js';
 import { listVisibleAlertEventTypes } from '../../services/analysis-config/store.js';

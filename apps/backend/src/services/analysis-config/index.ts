@@ -1,10 +1,15 @@
-export { AnalysisProfileService } from './AnalysisProfileService.js';
-export type { AlertOverride, AlertsProfile, ScoringProfile, TripProfile } from './defaults.js';
-export { DEFAULT_PROFILES } from './defaults.js';
+export type {
+  AlertOverride,
+  AlertsProfile,
+  ScoringProfile,
+  TripProfile,
+} from 'fleet-telematics-analytics';
 export {
   DEFAULT_FUEL_PROFILE,
+  DEFAULT_PROFILES,
   effectiveFuelProfile,
+  effectiveTripProfile,
   type FuelProfile,
-} from './fuelProfile.js';
-export { LAYER_SCHEMAS } from './schemas.js';
-export { effectiveTripProfile } from './tripProfile.js';
+  LAYER_SCHEMAS,
+} from 'fleet-telematics-analytics';
+export { AnalysisProfileService } from './AnalysisProfileService.js';

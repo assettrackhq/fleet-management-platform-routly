@@ -11,6 +11,7 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
+import { toSeverity } from 'fleet-telematics-analytics';
 import type {
   DriverEcoSummary,
   EcoBreakdown,
@@ -20,7 +21,6 @@ import type {
 } from '../../types/ecodriving.js';
 import { type Acc, addToAcc, emptyAcc, summarize } from './EcoRollupAcc.js';
 import { type EcoRollupFilter, fetchScoredEvents, type ScoredEvent } from './EcoRollupFetch.js';
-import { toSeverity } from './EcoScoringEngine.js';
 
 export type { EcoRollupFilter } from './EcoRollupFetch.js';
 

@@ -1,9 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { IntervalBackfill } from 'fleet-telematics-analytics';
 import { z } from 'zod';
 import { requestSchemas } from '../../lib/openapi/request.js';
 import { responseSchemas } from '../../lib/openapi/response.js';
 import { requireOrganizationId } from '../../plugins/tenant.js';
-import { IntervalBackfill } from '../../services/calculators/engine/backfill.js';
+import { routlyJobContext } from '../../services/calculators/routlyContext.js';
 import { findVehicleInOrganization } from '../../services/vehicles/lookup.js';
 import { badRequest, notFound } from '../../utils/httpErrors.js';
 
@@ -53,7 +54,7 @@ export default async function adminIntervalRoutes(fastify: FastifyInstance) {
       if (!vehicle) notFound('Vehicle not found');
 
       try {
-        return reply.send(await new IntervalBackfill(fastify).run(body));
+        return reply.send(await new IntervalBackfill(routlyJobContext(fastify)).run(body));
       } catch (error) {
         // The range limits are a property of what storage can answer, so a bad
         // request deserves the reason rather than a 500.
