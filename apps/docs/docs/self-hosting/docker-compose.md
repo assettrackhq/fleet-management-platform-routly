@@ -41,8 +41,8 @@ Three images per release: `backend`, `frontend`, `nginx`, each for `linux/amd64`
 
 ```bash
 gh attestation verify \
-  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0 \
-  --repo assettrackhq/fleet-management-platform-routly
+  oci://ghcr.io/assettrackhq/routly-backend:0.2.0 \
+  --repo assettrackhq/routly
 ```
 
 To publish your own, point `GHCR_REPO` at your registry; `.github/workflows/release.yml` is the workflow that builds them here.

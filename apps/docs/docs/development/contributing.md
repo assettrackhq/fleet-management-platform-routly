@@ -9,19 +9,19 @@ sidebar_position: 6
 This is the one place the rules for changing Routly are written down: setup,
 how a change is made, the coding rules, testing, dependencies and releasing.
 The legal side (DCO sign-off and the relicensing grant) is in
-[`.github/CONTRIBUTING.md`](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/.github/CONTRIBUTING.md#legal),
+[`.github/CONTRIBUTING.md`](https://github.com/assettrackhq/routly/blob/main/.github/CONTRIBUTING.md#legal),
 which is the file GitHub shows when you open a pull request.
 
 Taking part means keeping to the
-[Code of Conduct](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/.github/CODE_OF_CONDUCT.md).
+[Code of Conduct](https://github.com/assettrackhq/routly/blob/main/.github/CODE_OF_CONDUCT.md).
 Conduct concerns go to conduct@routly.app; security vulnerabilities go to
 security@routly.app and are covered by
-[SECURITY.md](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/.github/SECURITY.md) instead.
+[SECURITY.md](https://github.com/assettrackhq/routly/blob/main/.github/SECURITY.md) instead.
 
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/YOUR_USERNAME/fleet-management-platform-routly.git`
+2. Clone your fork: `git clone https://github.com/YOUR_USERNAME/routly.git`
 3. Install dependencies: `pnpm install`
 4. Create a feature branch: `git checkout -b feature/your-feature-name`
 
@@ -333,8 +333,8 @@ migration, and before a release.
 
 ## Questions?
 
-- Open an [issue](https://github.com/assettrackhq/fleet-management-platform-routly/issues) for bugs or feature requests
-- Ask in [Discussions](https://github.com/assettrackhq/fleet-management-platform-routly/discussions) — questions, ideas, help
+- Open an [issue](https://github.com/assettrackhq/routly/issues) for bugs or feature requests
+- Ask in [Discussions](https://github.com/assettrackhq/routly/discussions) — questions, ideas, help
 - Email: support@routly.app (licensing: sales@routly.app)
 
 We appreciate all contributions, big or small!

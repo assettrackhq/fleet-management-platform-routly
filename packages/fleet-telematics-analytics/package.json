@@ -22,7 +22,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/assettrackhq/fleet-management-platform-routly.git",
+    "url": "https://github.com/assettrackhq/routly.git",
     "directory": "packages/fleet-telematics-analytics"
   },
   "type": "module",

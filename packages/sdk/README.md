@@ -1,6 +1,6 @@
 # @routly/sdk
 
-A typed client for the [Routly](https://github.com/assettrackhq/fleet-management-platform-routly)
+A typed client for the [Routly](https://github.com/assettrackhq/routly)
 fleet management API. Every path, parameter and response type comes from the
 server's own OpenAPI document, which the backend generates from the Zod schemas
 on its routes — so this cannot describe a field the server does not have, and a

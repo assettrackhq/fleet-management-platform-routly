@@ -12,9 +12,9 @@
 Live map, trip detection, fuel analytics, geofencing, driver behaviour scoring and
 event alerting — running on your own servers, against your own trackers.
 
-[![CI](https://github.com/assettrackhq/fleet-management-platform-routly/actions/workflows/ci.yml/badge.svg)](https://github.com/assettrackhq/fleet-management-platform-routly/actions/workflows/ci.yml)
-[![Security](https://github.com/assettrackhq/fleet-management-platform-routly/actions/workflows/security.yml/badge.svg)](https://github.com/assettrackhq/fleet-management-platform-routly/actions/workflows/security.yml)
-[![Release](https://img.shields.io/github/v/release/assettrackhq/fleet-management-platform-routly?label=release&color=blue)](https://github.com/assettrackhq/fleet-management-platform-routly/releases/latest)
+[![CI](https://github.com/assettrackhq/routly/actions/workflows/ci.yml/badge.svg)](https://github.com/assettrackhq/routly/actions/workflows/ci.yml)
+[![Security](https://github.com/assettrackhq/routly/actions/workflows/security.yml/badge.svg)](https://github.com/assettrackhq/routly/actions/workflows/security.yml)
+[![Release](https://img.shields.io/github/v/release/assettrackhq/routly?label=release&color=blue)](https://github.com/assettrackhq/routly/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-26-brightgreen)](./.nvmrc)
 
@@ -61,7 +61,7 @@ the device side.
 
 ```bash
 # 1. Clone and configure
-git clone https://github.com/assettrackhq/fleet-management-platform-routly.git routly
+git clone https://github.com/assettrackhq/routly.git routly
 cd routly
 cp deploy/.env.example deploy/.env   # set the passwords and secrets before step 2
 
@@ -324,7 +324,7 @@ deliberately not in the archive.
 
 ## Releases
 
-The current release is **[v0.2.0](https://github.com/assettrackhq/fleet-management-platform-routly/releases/tag/v0.2.0)**.
+The current release is **[v0.2.0](https://github.com/assettrackhq/routly/releases/tag/v0.2.0)**.
 Every package in the workspace carries one version and they go out together, so a
 release is one tag — `git checkout v0.2.0` for that state, `main` for the newest.
 [CHANGELOG.md](./CHANGELOG.md) says what changed and calls out anything a running
