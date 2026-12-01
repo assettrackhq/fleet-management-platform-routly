@@ -45,11 +45,11 @@ Fuel overview and events export to CSV and Excel from the fuel export endpoints.
 
 ## Source files
 
-- `apps/backend/src/services/calculators/FuelCalculator.ts`: fill and drain detection
-- `apps/backend/src/services/normalizer/fuel.ts`: level normalisation and calibration use
+- [`fleet-telematics-engine/src/analytics/calculators/FuelCalculator.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/FuelCalculator.ts): fill and drain detection
+- [`fleet-telematics-engine/src/ingest/normalizer/fuel.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/normalizer/fuel.ts): level normalisation and calibration use
 - `apps/backend/src/routes/fuel/`: overview, timeseries, events, quality, export
 - `apps/backend/src/services/settings.ts`: fuel pricing setting `fuel:pricing`
-- `apps/backend/src/services/analysis-config/defaults.ts`: the `FUEL` profile
+- [`fleet-telematics-engine/src/analytics/analysis-config/defaults.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/analysis-config/defaults.ts): the `FUEL` profile
 
 ## Related
 

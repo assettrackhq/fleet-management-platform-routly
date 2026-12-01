@@ -1,1 +1,1 @@
-export { formatDateTimeUtc, normalizeIdentList, toIsoUtc } from 'fleet-telematics-engine';
+export { formatDateTimeUtc, toIsoUtc } from 'fleet-telematics-engine';

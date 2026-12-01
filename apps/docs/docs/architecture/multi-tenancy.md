@@ -35,7 +35,7 @@ One company means one organisation and no partners. Tenant scoping still applies
 - `apps/backend/prisma/schema.prisma` (`Organization`, `Partner`, `PartnerCredential`, `PartnerChannel`; the pool is `Device` rows with a `partnerId`)
 - `apps/backend/src/plugins/tenant.ts`, `apps/backend/src/routes/admin/organizations/index.ts`
 - `apps/backend/src/routes/admin/partners/`, `apps/backend/src/lib/crypto/secretBox.ts`
-- `apps/backend/src/services/telemetry-providers/flespi/registry.ts`
+- [`fleet-telematics-engine/src/ingest/providers/flespi/registry.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/providers/flespi/registry.ts)
 - `apps/backend/src/plugins/__tests__/orgScoping.test.ts`, `apps/backend/src/test/integration/partnerContracts.test.ts`
 - `apps/admin/src/components/partners/`, `apps/admin/src/components/organizations/`
 

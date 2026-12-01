@@ -48,11 +48,11 @@ Raw points expire. The retention rule keeps 90 days of raw telemetry, matching t
 
 ## Source files
 
-- `apps/backend/src/types/telemetry.ts`: `NormalizedMessage`
-- `apps/backend/src/services/normalizer/`: raw parameters to channels
-- `apps/backend/src/plugins/telemetry/messageRow.ts`: channel to column mapping and clamping
-- `apps/backend/src/plugins/telemetry/openSensors.ts`: the open `sensors` map
-- `apps/backend/src/constants/trackerPresets.ts`: preset definitions per family
+- [`fleet-telematics-engine/src/store/message.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/store/message.ts): `NormalizedMessage`
+- [`fleet-telematics-engine/src/ingest/normalizer/`](https://github.com/assettrackhq/fleet-telematics-engine/tree/main/packages/fleet-telematics-engine/src/ingest/normalizer): raw parameters to channels
+- [`fleet-telematics-engine/src/store/messageRow.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/store/messageRow.ts): channel to column mapping and clamping
+- [`fleet-telematics-engine/src/store/openSensors.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/store/openSensors.ts): the open `sensors` map
+- [`fleet-telematics-engine/src/ingest/constants/trackerPresets.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/constants/trackerPresets.ts): preset definitions per family
 - `apps/backend/src/routes/trackerPresets/index.ts`: `/v1/tracker-presets`
 - `apps/backend/src/routes/trackerPresets/preview.ts`: `/v1/tracker-presets/preview`
 - `deploy/docker/clickhouse/migrations/`: telemetry table columns

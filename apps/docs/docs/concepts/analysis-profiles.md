@@ -30,10 +30,10 @@ Nothing stored is recomputed automatically. Trips already detected and scores al
 
 ## Source files
 
-- `apps/backend/src/services/analysis-config/resolve.ts`: `SCOPE_ORDER`, diffs, `deepMerge`
-- `apps/backend/src/services/analysis-config/defaults.ts`: `DEFAULT_PROFILES`, `TripProfile` and other shapes
+- [`fleet-telematics-engine/src/analytics/analysis-config/resolve.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/analysis-config/resolve.ts): `SCOPE_ORDER`, diffs, `deepMerge`
+- [`fleet-telematics-engine/src/analytics/analysis-config/defaults.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/analysis-config/defaults.ts): `DEFAULT_PROFILES`, `TripProfile` and other shapes
 - `apps/backend/src/services/analysis-config/AnalysisProfileService.ts`: reads, writes, cache
-- `apps/backend/src/services/analysis-config/schemas.ts`: validation per kind
+- [`fleet-telematics-engine/src/analytics/analysis-config/schemas.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/analysis-config/schemas.ts): validation per kind
 - `apps/backend/src/routes/analysis-profiles/`: `/v1/analysis-profiles`, `/resolved`, `/v1/alert-settings`
 - `apps/backend/prisma/schema.prisma`: model `AnalysisProfile`, enums `AnalysisProfileKind`, `AnalysisScope`
 
