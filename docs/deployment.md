@@ -15,7 +15,7 @@ Two ways to run it, and they differ only in where the images come from:
 ```bash
 # The published images, built on every tag for linux/amd64 and linux/arm64,
 # with an SBOM and build provenance attached.
-GHCR_REPO=assettrackhq/fleet-management-platform-routly
+GHCR_REPO=assettrackhq/routly
 TAG=0.2.0    # the image tag has no leading v; or latest
 ```
 
@@ -32,7 +32,7 @@ For a local development stack, see [README.md](./README.md).
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/assettrackhq/fleet-management-platform-routly.git routly
+git clone https://github.com/assettrackhq/routly.git routly
 cd routly
 
 # 2. Configure environment (compose reads deploy/.env)
@@ -103,18 +103,18 @@ Running published images instead of building on the server? Swap `build` + `up -
 for `docker compose -f deploy/docker-compose.prod.yml pull && … up -d`, with `TAG` set to
 the release you want. The migration and health-check steps are the same either way.
 
-Every tag publishes `ghcr.io/assettrackhq/fleet-management-platform-routly-backend`,
+Every tag publishes `ghcr.io/assettrackhq/routly-backend`,
 `-frontend` and `-nginx` for linux/amd64 and linux/arm64, each with an SBOM and a
 build-provenance attestation — so you can ask what is inside an image and which
 commit produced it without trusting the tag:
 
 ```bash
 docker buildx imagetools inspect \
-  ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0
+  ghcr.io/assettrackhq/routly-backend:0.2.0
 
 gh attestation verify \
-  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0 \
-  --repo assettrackhq/fleet-management-platform-routly
+  oci://ghcr.io/assettrackhq/routly-backend:0.2.0 \
+  --repo assettrackhq/routly
 ```
 
 To build and push your own instead, point `GHCR_REPO` at your registry;
@@ -143,7 +143,7 @@ sudo apt install docker-compose-plugin
 ```bash
 # Clone repository
 cd /opt
-sudo git clone https://github.com/assettrackhq/fleet-management-platform-routly.git routly
+sudo git clone https://github.com/assettrackhq/routly.git routly
 sudo chown -R $USER:$USER routly
 cd routly
 
@@ -591,5 +591,5 @@ route in.
 
 ## Support
 
-- GitHub Issues: https://github.com/assettrackhq/fleet-management-platform-routly/issues
+- GitHub Issues: https://github.com/assettrackhq/routly/issues
 - README.md for what the project is and how to run it locally

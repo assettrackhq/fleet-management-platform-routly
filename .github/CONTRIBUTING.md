@@ -54,6 +54,6 @@ accept code under GPL-incompatible or source-available licences.
 
 ## Questions?
 
-- Open an [issue](https://github.com/assettrackhq/fleet-management-platform-routly/issues) for bugs or feature requests
-- Ask in [Discussions](https://github.com/assettrackhq/fleet-management-platform-routly/discussions) — questions, ideas, help
+- Open an [issue](https://github.com/assettrackhq/routly/issues) for bugs or feature requests
+- Ask in [Discussions](https://github.com/assettrackhq/routly/discussions) — questions, ideas, help
 - Email: support@routly.app (licensing: sales@routly.app)

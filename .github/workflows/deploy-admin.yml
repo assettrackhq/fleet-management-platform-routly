@@ -56,7 +56,7 @@ jobs:
   deploy:
     name: Build and publish the admin console
     # Secrets exist only here; a fork has none, so the job is skipped there.
-    if: github.repository == 'assettrackhq/fleet-management-platform-routly'
+    if: github.repository == 'assettrackhq/routly'
     # Pinned for the reason set out in ci.yml: `ubuntu-latest` migrates to
     # Ubuntu 26 on 19 October 2026 and would move under us.
     runs-on: ubuntu-24.04

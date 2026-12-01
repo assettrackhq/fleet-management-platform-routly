@@ -246,5 +246,5 @@ interfaces are not promised yet.
 - The metrics endpoint requires `METRICS_TOKEN` and is refused at the proxy.
 - Provider webhooks authenticate with a shared secret compared in constant time.
 
-[Unreleased]: https://github.com/assettrackhq/fleet-management-platform-routly/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/assettrackhq/fleet-management-platform-routly/releases/tag/v0.2.0
+[Unreleased]: https://github.com/assettrackhq/routly/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/assettrackhq/routly/releases/tag/v0.2.0

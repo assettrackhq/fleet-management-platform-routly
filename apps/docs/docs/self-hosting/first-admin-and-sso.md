@@ -76,7 +76,7 @@ The organisation id is required because every query is tenant-scoped; a user wit
 
 ## Walkthrough
 
-The tested procedure, including Keycloak, Authentik, Zitadel, Okta, Entra ID and Google notes, is the Single sign-on section of `docs/deployment.md` on GitHub: [docs/deployment.md](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/deployment.md).
+The tested procedure, including Keycloak, Authentik, Zitadel, Okta, Entra ID and Google notes, is the Single sign-on section of `docs/deployment.md` on GitHub: [docs/deployment.md](https://github.com/assettrackhq/routly/blob/main/docs/deployment.md).
 
 ## Source files
 
