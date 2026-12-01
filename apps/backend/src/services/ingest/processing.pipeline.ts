@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { RawMessage, TelemetryProvider } from '../telemetry-providers/types.js';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
 import { type InstalledDevice, runInBatch, type VehicleFacts } from './batchContext.js';
 import type { DeviceIndex, DeviceIndexEntry } from './deviceIndex.js';
 import { getDeviceIndex, saveEvents, syncVehicleIdents } from './index.js';

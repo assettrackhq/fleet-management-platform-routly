@@ -1,5 +1,5 @@
+import { NormalizerService } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
-import { NormalizerService } from '../normalizer.js';
 
 describe('NormalizerService', () => {
   it('applies fuel tank volume for percent fuel sensors', () => {

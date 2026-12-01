@@ -1,7 +1,10 @@
+import {
+  DEFAULT_SENSOR_CONFIG,
+  normalizeMileage,
+  VALIDATION_LIMITS,
+} from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SENSOR_CONFIG, VALIDATION_LIMITS } from '../../constants/trackerPresets.js';
 import type { FlespiMessage } from '../../types/index.js';
-import { normalizeMileage } from '../normalizer/transformers.js';
 
 /**
  * A reading captured from a real device. Read as kilometres it exceeds

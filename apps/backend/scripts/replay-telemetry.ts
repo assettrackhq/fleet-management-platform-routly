@@ -21,8 +21,8 @@
  * never see the boundaries where the interesting failures live.
  */
 import { readFileSync } from 'node:fs';
-import { getAllInitialStates, processMessagesBatch } from '../src/services/calculators/index.js';
-import type { NormalizedMessage } from '../src/types/telemetry.js';
+import type { NormalizedMessage } from 'fleet-telematics-engine';
+import { getAllInitialStates, processMessagesBatch } from 'fleet-telematics-engine';
 
 const path = process.argv[2];
 if (!path) {

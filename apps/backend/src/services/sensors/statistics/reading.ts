@@ -1,9 +1,11 @@
 import { CHANNEL_NAMES, SENSOR_TYPES, type SensorChannel, type SensorType } from '@routly/shared';
-import type { SeriesColumn } from 'fleet-telematics-store';
-import type { StatReading } from '../../../plugins/telemetry/intervalStats.js';
-import type { SensorDefinitions } from '../definitions.js';
-import { channelOf, compileSensors } from '../unit/compile.js';
-import type { SensorRow } from '../unit/types.js';
+import type {
+  SensorDefinitions,
+  SensorRow,
+  SeriesColumn,
+  StatReading,
+} from 'fleet-telematics-engine';
+import { channelOf, compileSensors } from 'fleet-telematics-engine';
 
 /**
  * Which stored value a unit's sensor of a type is, for statistics (#265).

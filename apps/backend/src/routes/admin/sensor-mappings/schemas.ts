@@ -1,6 +1,6 @@
+import { sensorDefinitionsSchema } from 'fleet-telematics-engine';
 import { z } from 'zod';
 import { isoDateTime, responseSchemas } from '../../../lib/openapi/response.js';
-import { sensorDefinitionsSchema } from '../../../services/sensors/definitions.js';
 
 /** The families the presets already know. `custom` is for anything wired by hand. */
 export const TRACKER_TYPES = ['teltonika', 'queclink', 'concox', 'ruptela', 'custom'] as const;

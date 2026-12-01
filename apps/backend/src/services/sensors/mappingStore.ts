@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { SensorDefinitions } from './definitions.js';
+import type { SensorDefinitions } from 'fleet-telematics-engine';
 
 /** The system rung and the organization's own, for every tracker family. */
 export function listMappingRungs(fastify: FastifyInstance, organizationId: string) {

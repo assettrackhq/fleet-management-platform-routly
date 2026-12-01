@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
+import { trackerTypeOf } from 'fleet-telematics-engine';
 import { currentDeviceOf, withCurrentDevice } from '../devices/identity.js';
-import { trackerTypeOf } from '../sensors/unit/resolve.js';
 
 export async function vehicleTrackerFamily(
   fastify: FastifyInstance,

@@ -6,10 +6,11 @@
 
 import { createClient } from '@clickhouse/client';
 import type { PrismaClient } from '@prisma/client';
-import type { TelemetryStore } from 'fleet-telematics-store';
+import type { TelemetryStore } from 'fleet-telematics-engine';
+import { createClickhouseTelemetryStore } from 'fleet-telematics-engine/clickhouse';
+import { createPostgresTelemetryStore } from 'fleet-telematics-engine/postgres';
 import { createPrismaClient } from '../../../lib/prismaClient.js';
-import { createTelemetryStore } from '../../../plugins/telemetry/clickhouse/index.js';
-import { createPostgresTelemetryStore } from '../../../plugins/telemetry/postgres/index.js';
+import { prismaSqlClient } from '../../../plugins/telemetry/prismaSqlClient.js';
 import type { NormalizedMessage } from '../../../types/index.js';
 
 const RUN = Date.now().toString(36);
@@ -52,7 +53,7 @@ export async function drivers(): Promise<Driver[]> {
   const list: Driver[] = [
     {
       name: 'postgres',
-      telemetry: createPostgresTelemetryStore(prisma, console as never),
+      telemetry: createPostgresTelemetryStore({ sql: prismaSqlClient(prisma), logger: console }),
       close: async () => {
         await prisma.telemetry.deleteMany({ where: { ident: { startsWith: `contract-${RUN}` } } });
         await prisma.telemetryHourly.deleteMany({
@@ -68,7 +69,7 @@ export async function drivers(): Promise<Driver[]> {
     const client = createClient({ url, database: 'routly' });
     list.push({
       name: 'clickhouse',
-      telemetry: createTelemetryStore(client, console as never),
+      telemetry: createClickhouseTelemetryStore({ client, logger: console }),
       close: async () => {
         await client.command({
           query: `ALTER TABLE telemetry DELETE WHERE ident LIKE 'contract-${RUN}%'`,

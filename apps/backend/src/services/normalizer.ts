@@ -1,1 +1,1 @@
-export * from './normalizer/index.js';
+export * from 'fleet-telematics-engine';

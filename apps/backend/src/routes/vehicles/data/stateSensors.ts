@@ -1,11 +1,13 @@
 import { type AssetClass, parseTelemetryTimestamp } from '@routly/shared';
-import type { TelemetryMessage } from 'fleet-telematics-store';
-import type { Value } from '../../../services/expressions/index.js';
+import type {
+  NormalizedMessage,
+  SensorConfig,
+  SensorDefinitions,
+  TelemetryMessage,
+  Value,
+} from 'fleet-telematics-engine';
+import { firstPresent, sensorReader } from 'fleet-telematics-engine';
 import { readSensors, SENSOR_CHANNELS } from '../../../services/fleetStream/sensors.js';
-import type { SensorDefinitions } from '../../../services/sensors/definitions.js';
-import { firstPresent } from '../../../services/sensors/definitions.js';
-import { sensorReader } from '../../../services/sensors/index.js';
-import type { NormalizedMessage, SensorConfig } from '../../../types/telemetry.js';
 
 export interface NamedSensor {
   key: string;

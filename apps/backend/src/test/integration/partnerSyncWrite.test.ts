@@ -6,10 +6,10 @@
 
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
+import type { FlespiDevice } from 'fleet-telematics-engine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPrismaClient } from '../../lib/prismaClient.js';
 import { upsertChannels, upsertDevices } from '../../services/partners/syncWrite.js';
-import type { FlespiDevice } from '../../services/telemetry-providers/flespi/registry.js';
 
 process.env.NODE_ENV = 'test';
 

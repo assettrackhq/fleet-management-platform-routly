@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { TelemetryRow } from 'fleet-telematics-store';
+import type { TelemetryRow } from 'fleet-telematics-engine';
 import type { Event } from '../../types/index.js';
 
 export interface RecalcStatus {

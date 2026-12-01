@@ -1,7 +1,7 @@
 import { CHANNEL_NAMES, SENSOR_TYPES, type SensorType, sensorTypeInfo } from '@routly/shared';
+import type { SensorDefinitions } from 'fleet-telematics-engine';
+import { sensorReader } from 'fleet-telematics-engine';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { SensorDefinitions } from '../../sensors/definitions.js';
-import { sensorReader } from '../../sensors/index.js';
 import type { SensorNamesByType } from '../../sensors/unitTypes.js';
 
 /** What a SENSOR_* trigger needs to read a unit's sensor by type. */

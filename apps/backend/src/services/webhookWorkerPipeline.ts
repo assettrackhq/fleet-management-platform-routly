@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
 import type { WebhookPipelineResult } from './ingest/processing.js';
-import type { RawMessage, TelemetryProvider } from './telemetry-providers/types.js';
 
 /**
  * Pipeline runner signature. Defaults to the shared runWebhookPipeline; tests

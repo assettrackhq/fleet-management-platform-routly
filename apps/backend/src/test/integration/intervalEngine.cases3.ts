@@ -1,6 +1,6 @@
+import { IntervalEngine } from 'fleet-telematics-engine';
 import { expect, it } from 'vitest';
-
-import { IntervalEngine } from '../../services/calculators/engine/IntervalEngine.js';
+import { routlyContext } from '../../services/calculators/routlyContext.js';
 import { app, message, orgId, prisma, vehicleId } from './intervalEngine.fixture.js';
 
 /** What the state manager waits between looks at whether Redis is complete, plus a margin. */
@@ -13,7 +13,7 @@ export function cases3() {
    * got an end. It is also kept in Postgres now and restored on first read.
    */
   it('closes an interval opened before Redis lost its state', async () => {
-    await new IntervalEngine(app).process([
+    await new IntervalEngine(routlyContext(app)).process([
       {
         vehicleId,
         organizationId: orgId,
@@ -34,7 +34,7 @@ export function cases3() {
     );
     await new Promise((resolve) => setTimeout(resolve, HYDRATION_CHECK_MS));
 
-    await new IntervalEngine(app).process([
+    await new IntervalEngine(routlyContext(app)).process([
       {
         vehicleId,
         organizationId: orgId,

@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
+import type { SensorDefinitions } from 'fleet-telematics-engine';
+import { DEFAULT_TRIP_PROFILE } from 'fleet-telematics-engine';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_TRIP_PROFILE } from '../../analysis-config/tripProfile.js';
 import { makeMessage } from '../../calculators/__tests__/helpers.js';
-import type { SensorDefinitions } from '../../sensors/definitions.js';
 import { readTripSignals, resolveDeviceTrip } from '../deviceTrip.js';
 
 /** Trip settings reach ingest through the cached device index (#115). */

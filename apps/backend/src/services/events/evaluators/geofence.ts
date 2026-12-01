@@ -1,6 +1,6 @@
 import type { GeofenceTriggerConfig } from '@routly/shared';
-import type { GeofenceData, GeoJSONPolygon } from 'fleet-telematics-analytics';
-import { isPointInCircle, isPointInPolygon } from 'fleet-telematics-analytics';
+import type { GeofenceData, GeoJSONPolygon } from 'fleet-telematics-engine';
+import { isPointInCircle, isPointInPolygon } from 'fleet-telematics-engine';
 import type { NormalizedMessage } from '../../../types/index.js';
 import type { GeofenceState, TriggerEvaluationResult } from '../types.js';
 

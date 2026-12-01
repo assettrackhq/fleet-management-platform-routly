@@ -1,4 +1,5 @@
 import type { SensorChannel, SensorType } from '@routly/shared';
+import { effectiveMappingConfig, planMappingSensors } from 'fleet-telematics-engine';
 import {
   currentDeviceOf,
   deviceIdentitySelect,
@@ -17,7 +18,6 @@ import {
   SENSOR_ROW_SELECT,
   type SensorRow,
 } from '../unit/index.js';
-import { effectiveMappingConfig, planMappingSensors } from '../unit/resolve.js';
 import { BUILT_IN_CHANNELS } from './reading.js';
 
 /** What reading a unit's sensors needs; a full Fastify app satisfies it. */

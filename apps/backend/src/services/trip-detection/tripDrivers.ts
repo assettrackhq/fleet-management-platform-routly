@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { driverAt } from '../calculators/engine/drivers.js';
+import { driverAt } from 'fleet-telematics-engine';
 import { tripDriver, verifiedDrivers } from '../drivers/tripDriver.js';
 
 /**

@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { GeofenceData } from 'fleet-telematics-analytics';
+import type { GeofenceData } from 'fleet-telematics-engine';
 
 const GEOFENCE_SELECT = {
   id: true,

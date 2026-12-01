@@ -1,7 +1,7 @@
 import type { DeviceCommand } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
+import type { CommandCapable } from 'fleet-telematics-engine';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CommandCapable } from '../../telemetry-providers/commands.js';
 
 const sender: CommandCapable = {
   supports: ['CUSTOM'],

@@ -1,5 +1,5 @@
+import type { SensorRow } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
-import type { SensorRow } from '../../unit/types.js';
 import { statSourceFor } from '../reading.js';
 
 const row = (over: Partial<SensorRow>): SensorRow => ({

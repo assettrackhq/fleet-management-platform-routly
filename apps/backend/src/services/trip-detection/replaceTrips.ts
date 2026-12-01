@@ -1,9 +1,9 @@
 import type { PrismaClient } from '@prisma/client';
+import { matchTrips, overlapMs } from 'fleet-telematics-engine';
 import type { Event } from '../../types/index.js';
 import type { ChunkWindow } from '../recalculation/types.js';
 import { flattenTrip, TRIP_WHERE } from '../trips/tripShape.js';
 import { carryOver } from './carryOver.js';
-import { matchTrips, overlapMs } from './matchTrips.js';
 import { tripDriversAt } from './tripDrivers.js';
 import { STORED_TRIP_INCLUDE, type StoredTrip, tripOf } from './tripRows.js';
 

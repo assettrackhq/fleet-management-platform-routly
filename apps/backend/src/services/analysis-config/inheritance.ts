@@ -1,9 +1,15 @@
 import type { PrismaClient } from '@prisma/client';
+import type { AnalysisProfileKind } from 'fleet-telematics-engine';
+import {
+  type AnalysisScope,
+  effectiveFuelProfile,
+  effectiveTripProfile,
+  type FuelProfile,
+  type ProfileLayer,
+  resolveProfile,
+  type TripProfile,
+} from 'fleet-telematics-engine';
 import { ancestry, KIND_TO_DB, toLayer } from './AnalysisProfileService.js';
-import type { AnalysisProfileKind } from './defaults.js';
-import { effectiveFuelProfile, type FuelProfile } from './fuelProfile.js';
-import { type AnalysisScope, type ProfileLayer, resolveProfile } from './resolve.js';
-import { effectiveTripProfile, type TripProfile } from './tripProfile.js';
 
 /**
  * Where each value of a profile comes from, for one organisation, group or

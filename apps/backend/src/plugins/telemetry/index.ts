@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
-import type { TelemetryStore } from 'fleet-telematics-store';
+import type { TelemetryStore } from 'fleet-telematics-engine';
+import { createClickhouseTelemetryStore } from 'fleet-telematics-engine/clickhouse';
+import { createPostgresTelemetryStore } from 'fleet-telematics-engine/postgres';
 import { config } from '../../config/env.js';
 import clickhousePlugin from '../clickhouse/index.js';
 import type { ClickHousePluginOptions } from '../clickhouse/types.js';
-import { createTelemetryStore } from './clickhouse/index.js';
 import { withLatestInRedis } from './latestInRedis.js';
 import { createMockTelemetryStore } from './mock.js';
-import { createPostgresTelemetryStore } from './postgres/index.js';
+import { prismaSqlClient } from './prismaSqlClient.js';
 
 async function telemetryPlugin(fastify: FastifyInstance, options: ClickHousePluginOptions) {
   // Explicit Postgres selection also wins in test mode: it must exercise real SQL.
@@ -15,7 +16,7 @@ async function telemetryPlugin(fastify: FastifyInstance, options: ClickHousePlug
     fastify.decorate(
       'telemetry',
       withLatestInRedis(
-        createPostgresTelemetryStore(fastify.prisma, fastify.log),
+        createPostgresTelemetryStore({ sql: prismaSqlClient(fastify.prisma), logger: fastify.log }),
         fastify.redis,
         fastify.log
       )
@@ -32,7 +33,9 @@ async function telemetryPlugin(fastify: FastifyInstance, options: ClickHousePlug
   fastify.decorate(
     'telemetry',
     withLatestInRedis(
-      mock ? createMockTelemetryStore() : createTelemetryStore(client, fastify.log),
+      mock
+        ? createMockTelemetryStore()
+        : createClickhouseTelemetryStore({ client, logger: fastify.log }),
       fastify.redis,
       fastify.log
     )

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
-import type { FlespiChannel, FlespiDevice } from '../telemetry-providers/flespi/registry.js';
+import type { FlespiChannel, FlespiDevice } from 'fleet-telematics-engine';
 
 /** The last entry wins, so one statement never touches a row twice. */
 function lastByKey<T>(rows: T[], key: (row: T) => string): T[] {

@@ -1,15 +1,16 @@
 import { TelemetryProvider } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
-import type { CommandCapable } from '../telemetry-providers/commands.js';
-import { FlespiCommands, loadFlespiCommandConfig } from '../telemetry-providers/flespi/commands.js';
 import {
+  type CommandCapable,
+  FlespiCommands,
   GenericHttpCommands,
-  loadGenericCommandConfig,
-} from '../telemetry-providers/generic/commands.js';
-import {
-  loadTraccarCommandConfig,
   TraccarCommands,
-} from '../telemetry-providers/traccar/commands.js';
+} from 'fleet-telematics-engine';
+import {
+  loadFlespiCommandConfig,
+  loadGenericCommandConfig,
+  loadTraccarCommandConfig,
+} from './commandConfig.js';
 
 /**
  * Which gateways this deployment can talk back to.

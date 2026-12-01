@@ -1,4 +1,4 @@
-import type { TelemetryRow } from 'fleet-telematics-store';
+import type { TelemetryRow } from 'fleet-telematics-engine';
 import { toIsoUtc } from '../../plugins/clickhouse/utils.js';
 import type { IdentWindow } from '../devices/identWindows.js';
 

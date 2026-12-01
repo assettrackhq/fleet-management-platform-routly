@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
-import { ConnectivityMonitor } from '../services/calculators/engine/connectivity.js';
+import { ConnectivityMonitor } from 'fleet-telematics-engine';
+import { routlyJobContext } from '../services/calculators/routlyContext.js';
 
 /**
  * The timer behind the connectivity calculator.
@@ -14,7 +15,7 @@ import { ConnectivityMonitor } from '../services/calculators/engine/connectivity
 const TICK_MS = 60 * 1000;
 
 async function connectivityMonitorPlugin(fastify: FastifyInstance): Promise<void> {
-  const monitor = new ConnectivityMonitor(fastify);
+  const monitor = new ConnectivityMonitor(routlyJobContext(fastify));
 
   const tick = async () => {
     try {

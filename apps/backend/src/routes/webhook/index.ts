@@ -1,20 +1,21 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { runWebhookPipeline } from '../../services/ingest/processing.js';
 import {
   FlespiProvider,
   GenericHttpProvider,
   getProvider,
   registerProvider,
   TraccarProvider,
-} from '../../services/telemetry-providers/index.js';
+} from 'fleet-telematics-engine';
+import { runWebhookPipeline } from '../../services/ingest/processing.js';
+import { flespiEnv, genericEnv, traccarEnv } from '../../services/telemetry-providers/hostEnv.js';
 import { webhookPostCheck, webhookPostResponse, webhookTestResponses } from './schemas.js';
 
 // Register default providers on module load. Registering is inert: each
 // provider only becomes reachable once its webhook secret is configured, and
 // an unconfigured one rejects rather than accepts.
-registerProvider(new FlespiProvider());
-registerProvider(new GenericHttpProvider());
-registerProvider(new TraccarProvider());
+registerProvider(new FlespiProvider(flespiEnv));
+registerProvider(new GenericHttpProvider(genericEnv));
+registerProvider(new TraccarProvider(traccarEnv));
 
 export default async function webhookRoutes(fastify: FastifyInstance) {
   fastify.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {

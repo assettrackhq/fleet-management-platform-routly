@@ -1,9 +1,8 @@
 import { resolveStateMode } from '@routly/shared';
+import type { BaseCalculator } from 'fleet-telematics-engine';
+import { fuelCalculator, harshEventCalculator } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { BaseCalculator } from '../../calculators/BaseCalculator.js';
-import { fuelCalculator } from '../../calculators/FuelCalculator.js';
-import { harshEventCalculator } from '../../calculators/HarshEventCalculator.js';
 import type { MergedEventConfig } from '../../events/eventConfigTypes.js';
 import { evaluateDynamicEventsBatch } from '../dynamicEvents.batch.js';
 import { makeConfig, makeFastify, makeMessage } from './statefulBatch.fakes.js';

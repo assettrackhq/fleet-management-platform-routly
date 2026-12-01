@@ -1,4 +1,4 @@
-import type { RawMessage } from '../../services/telemetry-providers/types.js';
+import type { RawMessage } from 'fleet-telematics-engine';
 
 /**
  * Webhook ingestion buffer configuration, resolved once at startup.

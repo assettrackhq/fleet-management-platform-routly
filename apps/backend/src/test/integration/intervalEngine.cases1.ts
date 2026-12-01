@@ -1,13 +1,13 @@
+import { IntervalEngine } from 'fleet-telematics-engine';
 import { expect, it } from 'vitest';
-
-import { IntervalEngine } from '../../services/calculators/engine/IntervalEngine.js';
+import { routlyContext } from '../../services/calculators/routlyContext.js';
 import { app, BASE, message, orgId, prisma, vehicleId } from './intervalEngine.fixture.js';
 export function cases1() {
   it('carries an interval across two batches and two engine instances', async () => {
     // The speeding interval opens in the first batch and closes in the second. A fresh
     // instance for the second, because on a real deployment that is a different
     // process — everything the runner remembers has to be in Redis.
-    await new IntervalEngine(app).process([
+    await new IntervalEngine(routlyContext(app)).process([
       {
         vehicleId,
         organizationId: orgId,
@@ -15,7 +15,7 @@ export function cases1() {
       },
     ]);
 
-    await new IntervalEngine(app).process([
+    await new IntervalEngine(routlyContext(app)).process([
       {
         vehicleId,
         organizationId: orgId,
@@ -55,7 +55,7 @@ export function cases1() {
     });
 
     try {
-      await new IntervalEngine(app).process([
+      await new IntervalEngine(routlyContext(app)).process([
         {
           vehicleId,
           organizationId: orgId,

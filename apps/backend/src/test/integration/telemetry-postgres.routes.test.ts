@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { NormalizedMessage } from 'fleet-telematics-store';
+import type { NormalizedMessage } from 'fleet-telematics-engine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installed } from '../deviceRows.js';
 

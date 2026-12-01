@@ -1,6 +1,6 @@
 import { CheckPointSchema } from '@routly/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isPointInGeofence } from 'fleet-telematics-analytics';
+import { isPointInGeofence } from 'fleet-telematics-engine';
 import { requestSchemas } from '../../lib/openapi/request.js';
 import { canAccessVehicle } from '../../lib/rbac/index.js';
 import { requireOrganizationId } from '../../plugins/tenant.js';

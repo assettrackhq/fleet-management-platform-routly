@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
-import { IntervalSweeper } from '../services/calculators/engine/sweeper.js';
+import { IntervalSweeper } from 'fleet-telematics-engine';
+import { routlyJobContext } from '../services/calculators/routlyContext.js';
 
 /**
  * The timer behind `CalculatorRunner.finish`.
@@ -17,7 +18,7 @@ const TICK_MS = 15 * 60 * 1000;
 async function intervalSweeperPlugin(fastify: FastifyInstance): Promise<void> {
   const tick = async () => {
     try {
-      const result = await new IntervalSweeper(fastify).sweep();
+      const result = await new IntervalSweeper(routlyJobContext(fastify)).sweep();
       if (result.intervalsWritten > 0) {
         fastify.log.info(result, 'Interval sweeper flushed stale intervals');
       }

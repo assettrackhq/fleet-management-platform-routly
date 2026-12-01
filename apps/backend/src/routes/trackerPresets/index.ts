@@ -1,9 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import {
-  DEFAULT_SENSOR_CONFIG,
-  getTrackerPreset,
-  TRACKER_PRESETS,
-} from '../../constants/trackerPresets.js';
+import { DEFAULT_SENSOR_CONFIG, getTrackerPreset, TRACKER_PRESETS } from 'fleet-telematics-engine';
 import { requestSchemas } from '../../lib/openapi/request.js';
 import { presetDetailResponses, presetListResponses, presetTypeParam } from './schemas.js';
 

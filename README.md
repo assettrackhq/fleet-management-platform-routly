@@ -195,9 +195,7 @@ routly/
 │   ├── auth/                        # The Better Auth client every web surface uses
 │   ├── sdk/                         # Typed API client and the committed contract (Apache-2.0)
 │   ├── mocks/                       # Seeded demo fleet, for the demo build
-│   ├── config/                      # Shared TypeScript config and Biome plugins (@routly/config)
-│   ├── fleet-telematics-analytics/  # Trip, idle and eco calculations (Apache-2.0)
-│   └── fleet-telematics-store/      # Telemetry storage abstraction (Apache-2.0)
+│   └── config/                      # Shared TypeScript config and Biome plugins (@routly/config)
 ├── deploy/
 │   ├── docker/                      # nginx, Postgres and ClickHouse init, observability
 │   ├── docker-compose.yml           # Local full stack

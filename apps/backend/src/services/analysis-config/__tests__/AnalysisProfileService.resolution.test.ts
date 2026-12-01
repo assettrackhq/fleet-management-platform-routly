@@ -1,6 +1,6 @@
+import { DEFAULT_TRIP_PROFILE } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 import { AnalysisProfileService } from '../AnalysisProfileService.js';
-import { DEFAULT_TRIP_PROFILE } from '../defaults.js';
 import { stubPrisma } from './AnalysisProfileService.fixtures.js';
 
 describe('AnalysisProfileService', () => {

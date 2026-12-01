@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import type { MessageContext } from 'fleet-telematics-engine';
 import type { ActiveDriverState } from '../../plugins/redis/types.js';
-import type { MessageContext } from '../calculators/index.js';
 import { DriverAssignmentService } from '../drivers/DriverAssignmentService.js';
 import { getDriverIdentificationService } from '../drivers/DriverIdentificationService.js';
 

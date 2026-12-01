@@ -1,6 +1,6 @@
 import { hasValidCoordinates, parseTelemetryTimestamp } from '@routly/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { TelemetryMessage } from 'fleet-telematics-store';
+import type { TelemetryMessage } from 'fleet-telematics-engine';
 import { requestSchemas } from '../../../lib/openapi/request.js';
 import { isManagerOrAbove, requireOrganizationId } from '../../../plugins/tenant.js';
 import { statusSince } from '../../../services/fleetStream/statusSince.js';

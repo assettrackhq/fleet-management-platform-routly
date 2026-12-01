@@ -1,8 +1,11 @@
 import type { FastifyInstance } from 'fastify';
+import {
+  effectiveFuelProfile,
+  type FuelProfile,
+  MIN_HISTORY,
+  rowsToMessages,
+} from 'fleet-telematics-engine';
 import { AnalysisProfileService } from '../analysis-config/AnalysisProfileService.js';
-import { effectiveFuelProfile, type FuelProfile } from '../analysis-config/fuelProfile.js';
-import { rowsToMessages } from '../calculators/engine/replayMessages.js';
-import { MIN_HISTORY } from '../calculators/FuelCalculator.js';
 import { currentDeviceOf, deviceIdentitySelect, withDeviceIdentity } from '../devices/identity.js';
 import { type RecalcModule, RecalculationJob } from '../recalculation/RecalculationJob.js';
 import { FuelReplay, replaceFuelEvents } from './replayFuel.js';

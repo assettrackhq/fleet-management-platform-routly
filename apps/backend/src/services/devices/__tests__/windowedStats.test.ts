@@ -1,4 +1,4 @@
-import type { TelemetryStats } from 'fleet-telematics-store';
+import type { TelemetryStats } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 import { mergeStats } from '../windowedStats.js';
 

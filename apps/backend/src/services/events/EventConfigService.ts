@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { parseDisplayConfig, resolveStateMode, type StateMode } from '@routly/shared';
-import type { AlertsProfile } from '../analysis-config/defaults.js';
+import type { AlertsProfile } from 'fleet-telematics-engine';
 import { fetchMergedConfigsBatch } from './eventConfigBatch.js';
 import type { EventTypeWithConfig, MergedEventConfig } from './eventConfigTypes.js';
 

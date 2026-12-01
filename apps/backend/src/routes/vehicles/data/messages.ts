@@ -1,6 +1,6 @@
 import { MAX_MESSAGE_LOG_DAYS } from '@routly/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { MessageCondition, TelemetryMessage } from 'fleet-telematics-store';
+import type { MessageCondition, TelemetryMessage } from 'fleet-telematics-engine';
 import { requestSchemas } from '../../../lib/openapi/request.js';
 import { requireOrganizationId } from '../../../plugins/tenant.js';
 import { resolveIdentWindows } from '../../../services/devices/identWindows.js';

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { AnalysisProfiles } from '../analysis-config/defaults.js';
+import type { AnalysisProfiles } from 'fleet-telematics-engine';
 
 /**
  * The profiles of one kind that some layer actually configures, by vehicle,

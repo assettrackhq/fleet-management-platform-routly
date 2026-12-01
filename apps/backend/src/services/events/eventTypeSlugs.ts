@@ -1,7 +1,7 @@
 import { eventTypeOfSlug, SYSTEM_STATE_SLUGS } from '@routly/shared';
 import type { FastifyInstance } from 'fastify';
+import { BUILTIN_ACTIVITY_SLUGS } from 'fleet-telematics-engine';
 import { conflict } from '../../utils/httpErrors.js';
-import { BUILTIN_ACTIVITY_SLUGS } from '../calculators/engine/builtins.js';
 
 /**
  * Event types emitted by the hardcoded calculators (TripCalculator, IdleCalculator,

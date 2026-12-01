@@ -1,14 +1,14 @@
-import type {
-  IntervalStats,
-  SeriesBucket,
-  TelemetryMessage,
-  TelemetryRow,
-  TelemetryStats,
-  TelemetryStore,
-  TrackOptions,
-  TrackPoint,
-} from 'fleet-telematics-store';
-import { fuelBucketKey } from './fuelBucketKey.js';
+import {
+  fuelBucketKey,
+  type IntervalStats,
+  type SeriesBucket,
+  type TelemetryMessage,
+  type TelemetryRow,
+  type TelemetryStats,
+  type TelemetryStore,
+  type TrackOptions,
+  type TrackPoint,
+} from 'fleet-telematics-engine';
 
 export function createMockTelemetryStore(): TelemetryStore {
   return {

@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
+import type { ScoringProfile } from 'fleet-telematics-engine';
+import { effectiveTripProfile } from 'fleet-telematics-engine';
 import type { Event } from '../../types/index.js';
 import { AnalysisProfileService } from '../analysis-config/AnalysisProfileService.js';
-import type { ScoringProfile } from '../analysis-config/defaults.js';
-import { effectiveTripProfile } from '../analysis-config/tripProfile.js';
 import { currentDeviceOf, deviceIdentitySelect, withDeviceIdentity } from '../devices/identity.js';
 import { type RecalcModule, RecalculationJob } from '../recalculation/RecalculationJob.js';
 import { resolveUnitSensors, SENSOR_ROW_SELECT } from '../sensors/unit/index.js';

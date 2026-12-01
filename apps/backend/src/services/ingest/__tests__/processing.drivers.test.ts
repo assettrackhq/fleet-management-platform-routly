@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import type { MessageContext } from 'fleet-telematics-engine';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MessageContext } from '../../calculators/index.js';
 
 const resolveBatch = vi.fn();
 const applyAll = vi.fn(async () => undefined);

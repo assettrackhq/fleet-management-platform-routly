@@ -8,10 +8,8 @@
 # so the stage reconstructs a minimal workspace: the workspace manifest plus the
 # config package, with the install run from the root.
 #
-# All three are built here, not just @routly/shared. fleet-telematics-analytics
-# and fleet-telematics-store are `workspace:*` dependencies too and both resolve
-# to ./dist/index.js, so leaving them out failed the install in stage 2 with the
-# very error this comment describes.
+# fleet-telematics-engine is not a workspace member: stage 2 installs it like any
+# other dependency, from the tarball on its GitHub release until it is on npm.
 FROM node:26-alpine AS shared-builder
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
@@ -23,18 +21,12 @@ COPY packages/config ./packages/config
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/shared/src ./packages/shared/src
 COPY packages/shared/tsconfig.json ./packages/shared/
-COPY packages/fleet-telematics-analytics/package.json ./packages/fleet-telematics-analytics/
-COPY packages/fleet-telematics-analytics/src ./packages/fleet-telematics-analytics/src
-COPY packages/fleet-telematics-analytics/tsconfig.json ./packages/fleet-telematics-analytics/
-COPY packages/fleet-telematics-store/package.json ./packages/fleet-telematics-store/
-COPY packages/fleet-telematics-store/src ./packages/fleet-telematics-store/src
-COPY packages/fleet-telematics-store/tsconfig.json ./packages/fleet-telematics-store/
 
 # --ignore-scripts: `postinstall` runs `prisma generate`, which needs a schema
 # this stage has not copied yet. The build stage runs it where the schema is.
 RUN pnpm install --ignore-scripts
 
-RUN pnpm --filter @routly/shared --filter fleet-telematics-analytics --filter fleet-telematics-store build
+RUN pnpm --filter @routly/shared build
 
 # Stage 2: Install backend dependencies
 FROM node:26-alpine AS deps
@@ -54,7 +46,7 @@ COPY apps/backend/package.json ./
 # Every workspace dependency built in stage 1 is dropped from the manifest and
 # copied into node_modules as a plain directory below. @routly/config is the one
 # that stays a real workspace member, because tsup resolves its tsconfig.
-RUN sed -i -E '/"(@routly\/shared|fleet-telematics-analytics|fleet-telematics-store)": "workspace:\*",/d' package.json
+RUN sed -i -E '/"(@routly\/shared)": "workspace:\*",/d' package.json
 RUN pnpm install --ignore-scripts
 
 # Stage 3: Build backend
@@ -72,10 +64,6 @@ COPY --from=deps /app/packages/config ./packages/config
 # Copy the built workspace packages into node_modules
 COPY --from=shared-builder /app/packages/shared/dist ./node_modules/@routly/shared/dist
 COPY --from=shared-builder /app/packages/shared/package.json ./node_modules/@routly/shared/
-COPY --from=shared-builder /app/packages/fleet-telematics-analytics/dist ./node_modules/fleet-telematics-analytics/dist
-COPY --from=shared-builder /app/packages/fleet-telematics-analytics/package.json ./node_modules/fleet-telematics-analytics/
-COPY --from=shared-builder /app/packages/fleet-telematics-store/dist ./node_modules/fleet-telematics-store/dist
-COPY --from=shared-builder /app/packages/fleet-telematics-store/package.json ./node_modules/fleet-telematics-store/
 
 # Copy backend source
 COPY apps/backend .

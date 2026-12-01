@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { getProvider } from 'fleet-telematics-engine';
 import { getConfig } from '../config/env.js';
 import type {
   WebhookBufferConfig,
@@ -6,7 +7,6 @@ import type {
   WebhookStreamEnvelope,
 } from '../plugins/webhookBuffer/types.js';
 import { runWebhookPipeline } from './ingest/processing.js';
-import { getProvider } from './telemetry-providers/index.js';
 import { BufferQueue, type StreamRedis } from './webhookBuffer/bufferQueue.js';
 import { orderEntriesForProcessing } from './webhookBuffer/decoderUtils.js';
 import { type LockRedis, WorkerLock } from './webhookWorkerLock.js';

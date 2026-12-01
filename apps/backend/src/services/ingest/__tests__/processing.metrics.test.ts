@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
 import { describe, expect, it, vi } from 'vitest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { RawMessage, TelemetryProvider } from '../../telemetry-providers/types.js';
 
 // Mock the webhookHelpers module: getDeviceIndex / syncVehicleIdents / saveEvents
 // are not under test here. normalizeMessages and processEvents are local to

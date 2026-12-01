@@ -1,6 +1,6 @@
 import { MAX_SERIES_POINTS, seriesBucketSeconds } from '@routly/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { SeriesSource } from 'fleet-telematics-store';
+import type { SeriesSource } from 'fleet-telematics-engine';
 import { requestSchemas } from '../../../lib/openapi/request.js';
 import { isManagerOrAbove, requireOrganizationId } from '../../../plugins/tenant.js';
 import { resolveIdentWindows } from '../../../services/devices/identWindows.js';

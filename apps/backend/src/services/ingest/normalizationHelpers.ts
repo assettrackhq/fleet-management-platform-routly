@@ -1,6 +1,6 @@
-import { DEFAULT_SENSOR_CONFIG } from '../../constants/trackerPresets.js';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
+import { DEFAULT_SENSOR_CONFIG } from 'fleet-telematics-engine';
 import type { SensorConfig } from '../../types/index.js';
-import type { RawMessage, TelemetryProvider } from '../telemetry-providers/types.js';
 import type { DeviceIndexEntry } from './index.js';
 
 /** Known units use their resolved config, including empty own lists; unmatched devices use defaults. */
