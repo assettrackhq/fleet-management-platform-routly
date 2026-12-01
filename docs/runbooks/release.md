@@ -5,9 +5,9 @@
 ```bash
 cd /opt/routly
 git pull
-TAG=X.Y.Z GHCR_REPO=assettrackhq/fleet-management-platform-routly \
+TAG=X.Y.Z GHCR_REPO=assettrackhq/routly \
   docker compose -f deploy/docker-compose.prod.yml pull
-TAG=X.Y.Z GHCR_REPO=assettrackhq/fleet-management-platform-routly \
+TAG=X.Y.Z GHCR_REPO=assettrackhq/routly \
   docker compose -f deploy/docker-compose.prod.yml up -d
 ```
 

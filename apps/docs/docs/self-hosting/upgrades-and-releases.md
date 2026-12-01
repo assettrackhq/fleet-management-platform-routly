@@ -31,20 +31,20 @@ Some releases add a one-off data step that has to run from the new image *before
 
 ## Verifying images
 
-Every tag publishes `ghcr.io/assettrackhq/fleet-management-platform-routly-backend`, `-frontend` and `-nginx` for `linux/amd64` and `linux/arm64`, each with an SBOM and a build-provenance attestation:
+Every tag publishes `ghcr.io/assettrackhq/routly-backend`, `-frontend` and `-nginx` for `linux/amd64` and `linux/arm64`, each with an SBOM and a build-provenance attestation:
 
 ```bash
 docker buildx imagetools inspect \
-  ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0
+  ghcr.io/assettrackhq/routly-backend:0.2.0
 
 gh attestation verify \
-  oci://ghcr.io/assettrackhq/fleet-management-platform-routly-backend:0.2.0 \
-  --repo assettrackhq/fleet-management-platform-routly
+  oci://ghcr.io/assettrackhq/routly-backend:0.2.0 \
+  --repo assettrackhq/routly
 ```
 
 ## Rolling back
 
-Set `TAG` back, pull, restart. If a migration already ran, restore from the pre-upgrade backup: migrations do not un-apply. The full ship-and-roll-back sequence is the release runbook: [release](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/runbooks/release.md).
+Set `TAG` back, pull, restart. If a migration already ran, restore from the pre-upgrade backup: migrations do not un-apply. The full ship-and-roll-back sequence is the release runbook: [release](https://github.com/assettrackhq/routly/blob/main/docs/runbooks/release.md).
 
 ## Building your own
 

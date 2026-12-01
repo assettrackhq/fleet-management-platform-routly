@@ -3,7 +3,7 @@ import type { Config } from '@docusaurus/types';
 import { tokensDarkBridge } from './src/plugins/tokensDarkBridge';
 import { routlyPrismTheme } from './src/prismTheme';
 
-const GITHUB = 'https://github.com/assettrackhq/fleet-management-platform-routly';
+const GITHUB = 'https://github.com/assettrackhq/routly';
 
 const config: Config = {
   title: 'Routly Docs',
@@ -13,7 +13,7 @@ const config: Config = {
   url: 'https://docs.routly.app',
   baseUrl: '/',
   organizationName: 'assettrackhq',
-  projectName: 'fleet-management-platform-routly',
+  projectName: 'routly',
 
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',

@@ -64,7 +64,7 @@ Without `--yes` the script asks you to type the database name. `--with-clickhous
 
 ## Proving it
 
-Restore one archive onto a scratch database and watch the fleet come back. A backup never restored from is a folder of files. The drill schedule lives in the backup runbook: [backup-restore](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/runbooks/backup-restore.md).
+Restore one archive onto a scratch database and watch the fleet come back. A backup never restored from is a folder of files. The drill schedule lives in the backup runbook: [backup-restore](https://github.com/assettrackhq/routly/blob/main/docs/runbooks/backup-restore.md).
 
 ## Scaling the approach
 

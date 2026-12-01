@@ -16,13 +16,13 @@ Each runbook has four sections: Symptoms, Diagnose, Fix, Verify. A fix without a
 
 | Symptom | Runbook |
 |---|---|
-| API unhealthy, frontend shows errors | [Backend down](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/runbooks/backend-down.md) |
-| `PostgresDown` or `DatabaseErrors` firing | [Postgres down](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/runbooks/postgres-down.md) |
-| `TelemetryIngestSilent` or `TelemetryStoredZero` firing | [Telemetry ingest silent](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/runbooks/ingest-silent.md) |
-| Shipping an upgrade or rolling one back | [Ship a release or roll back](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/runbooks/release.md) |
-| Proving backups restore, or actually restoring | [Backups: prove they restore](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/runbooks/backup-restore.md) |
+| API unhealthy, frontend shows errors | [Backend down](https://github.com/assettrackhq/routly/blob/main/docs/runbooks/backend-down.md) |
+| `PostgresDown` or `DatabaseErrors` firing | [Postgres down](https://github.com/assettrackhq/routly/blob/main/docs/runbooks/postgres-down.md) |
+| `TelemetryIngestSilent` or `TelemetryStoredZero` firing | [Telemetry ingest silent](https://github.com/assettrackhq/routly/blob/main/docs/runbooks/ingest-silent.md) |
+| Shipping an upgrade or rolling one back | [Ship a release or roll back](https://github.com/assettrackhq/routly/blob/main/docs/runbooks/release.md) |
+| Proving backups restore, or actually restoring | [Backups: prove they restore](https://github.com/assettrackhq/routly/blob/main/docs/runbooks/backup-restore.md) |
 
-Start at the index: [Runbooks index](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/docs/runbooks/README.md). Setting up a host from scratch is not an incident; that is `docs/deployment.md`.
+Start at the index: [Runbooks index](https://github.com/assettrackhq/routly/blob/main/docs/runbooks/README.md). Setting up a host from scratch is not an incident; that is `docs/deployment.md`.
 
 ## Alert names
 

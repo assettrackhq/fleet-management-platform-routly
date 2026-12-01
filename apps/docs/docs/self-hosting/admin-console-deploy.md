@@ -21,7 +21,7 @@ Both keep the previous bundle as `/var/www/admin.routly.app.bak-<timestamp>` and
 ./deploy/ship-admin.sh --rollback
 ```
 
-The workflow needs three repository secrets (`TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `ADMIN_DEPLOY_SSH_KEY`); with none set it publishes nothing and the script is the way. The bundle carries `build-hash.txt` and `build-sha.txt`, both public, so the live site is the record of what is deployed. The full procedure is [deploy/README](https://github.com/assettrackhq/fleet-management-platform-routly/blob/main/deploy/README.md).
+The workflow needs three repository secrets (`TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `ADMIN_DEPLOY_SSH_KEY`); with none set it publishes nothing and the script is the way. The bundle carries `build-hash.txt` and `build-sha.txt`, both public, so the live site is the record of what is deployed. The full procedure is [deploy/README](https://github.com/assettrackhq/routly/blob/main/deploy/README.md).
 
 ## One-time server setup
 
