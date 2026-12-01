@@ -7,9 +7,10 @@
 
 import type { PrismaClient } from '@prisma/client';
 import type { TelemetryStore } from 'fleet-telematics-store';
+import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { createPrismaClient } from '../../lib/prismaClient.js';
-import { createPostgresTelemetryStore } from '../../plugins/telemetry/postgres/index.js';
+import { prismaSqlClient } from '../../plugins/telemetry/prismaSqlClient.js';
 import type { NormalizedMessage } from '../../types/index.js';
 
 const BASE = new Date('2026-03-01T00:00:00.000Z');
@@ -57,7 +58,10 @@ export function postgresTelemetryFixture(idents: string[]) {
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
     ctx.prisma = createPrismaClient();
     await ctx.prisma.$connect();
-    ctx.telemetry = createPostgresTelemetryStore(ctx.prisma, console as never);
+    ctx.telemetry = createPostgresTelemetryStore({
+      sql: prismaSqlClient(ctx.prisma),
+      logger: console,
+    });
   });
 
   afterAll(async () => {

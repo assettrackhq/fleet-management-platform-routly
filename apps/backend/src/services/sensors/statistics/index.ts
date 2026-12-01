@@ -4,8 +4,7 @@ import {
   type SensorStatKey,
   type SensorType,
 } from '@routly/shared';
-import type { TelemetryStore } from 'fleet-telematics-store';
-import type { IntervalStats, StatWindow } from '../../../plugins/telemetry/intervalStats.js';
+import type { IntervalStats, StatWindow, TelemetryStore } from 'fleet-telematics-store';
 import { identsAt } from '../../devices/identWindows.js';
 import { builtInSourceFor, type SensorStatSource, statSourceFor } from './reading.js';
 import { type SensorUnitDeps, sensorRowsByVehicle } from './units.js';

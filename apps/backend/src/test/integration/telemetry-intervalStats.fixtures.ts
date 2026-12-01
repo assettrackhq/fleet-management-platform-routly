@@ -7,12 +7,12 @@
 
 import { createClient } from '@clickhouse/client';
 import type { PrismaClient } from '@prisma/client';
-import type { TelemetryStore } from 'fleet-telematics-store';
+import type { StatReading, StatWindow, TelemetryStore } from 'fleet-telematics-store';
+import { createClickhouseTelemetryStore } from 'fleet-telematics-store/clickhouse';
+import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
 import { afterAll, beforeAll } from 'vitest';
 import { createPrismaClient } from '../../lib/prismaClient.js';
-import { createTelemetryStore } from '../../plugins/telemetry/clickhouse/index.js';
-import type { StatReading, StatWindow } from '../../plugins/telemetry/intervalStats.js';
-import { createPostgresTelemetryStore } from '../../plugins/telemetry/postgres/index.js';
+import { prismaSqlClient } from '../../plugins/telemetry/prismaSqlClient.js';
 import type { NormalizedMessage } from '../../types/index.js';
 
 process.env.NODE_ENV = 'test';
@@ -85,7 +85,7 @@ async function drivers(): Promise<Driver[]> {
   const prisma: PrismaClient = createPrismaClient();
   await prisma.$connect();
   await prisma.telemetry.deleteMany({ where: { ident: IDENT } });
-  const postgres = createPostgresTelemetryStore(prisma, console as never);
+  const postgres = createPostgresTelemetryStore({ sql: prismaSqlClient(prisma), logger: console });
   await postgres.insertBatch(FIXTURE);
   const list: Driver[] = [
     {
@@ -105,7 +105,7 @@ async function drivers(): Promise<Driver[]> {
       query: `ALTER TABLE telemetry DELETE WHERE ident = '${IDENT}'`,
       clickhouse_settings: { mutations_sync: '1' },
     });
-    const clickhouse = createTelemetryStore(client, console as never);
+    const clickhouse = createClickhouseTelemetryStore({ client, logger: console });
     await clickhouse.insertBatch(FIXTURE);
     list.push({ name: 'clickhouse', telemetry: clickhouse, close: () => client.close() });
   }

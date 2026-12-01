@@ -10,9 +10,10 @@
 import type { PrismaClient } from '@prisma/client';
 import { parseTelemetryTimestamp } from '@routly/shared';
 import type { TelemetryStore } from 'fleet-telematics-store';
+import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPrismaClient } from '../../lib/prismaClient.js';
-import { createPostgresTelemetryStore } from '../../plugins/telemetry/postgres/index.js';
+import { prismaSqlClient } from '../../plugins/telemetry/prismaSqlClient.js';
 import type { NormalizedMessage } from '../../types/index.js';
 
 process.env.NODE_ENV = 'test';
@@ -45,7 +46,7 @@ describeIntegration('Postgres message log and series', () => {
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
     prisma = createPrismaClient();
     await prisma.$connect();
-    telemetry = createPostgresTelemetryStore(prisma, console as never);
+    telemetry = createPostgresTelemetryStore({ sql: prismaSqlClient(prisma), logger: console });
   });
 
   afterAll(async () => {

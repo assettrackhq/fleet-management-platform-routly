@@ -39,8 +39,6 @@ const SOURCES = [
   'packages/mocks/src',
   'packages/sdk/src',
   'packages/auth/src',
-  'packages/fleet-telematics-store/src',
-  'packages/fleet-telematics-analytics/src',
 ].flatMap((dir) => {
   try {
     return files(path.join(REPO, dir));
