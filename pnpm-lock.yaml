@@ -207,8 +207,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       fleet-telematics-engine:
-        specifier: link:../../../fleet-telematics-engine/packages/fleet-telematics-engine
-        version: link:../../../fleet-telematics-engine/packages/fleet-telematics-engine
+        specifier: https://github.com/assettrackhq/fleet-telematics-engine/releases/download/v0.4.0/fleet-telematics-engine-0.4.0.tgz
+        version: https://github.com/assettrackhq/fleet-telematics-engine/releases/download/v0.4.0/fleet-telematics-engine-0.4.0.tgz(@clickhouse/client@1.23.1)
       ioredis:
         specifier: ^6.0.0
         version: 6.0.0
@@ -7353,6 +7353,15 @@ packages:
   flat@5.0.2:
     resolution: {integrity: sha512-b6suED+5/3rTpUBdG1gupIl8MPFCAMA0QXwmljLhvCUKcUvdE4gWky9zpuGCcXHOsz4J9wPGNWq6OKpmIzz3hQ==}
     hasBin: true
+
+  fleet-telematics-engine@https://github.com/assettrackhq/fleet-telematics-engine/releases/download/v0.4.0/fleet-telematics-engine-0.4.0.tgz:
+    resolution: {tarball: https://github.com/assettrackhq/fleet-telematics-engine/releases/download/v0.4.0/fleet-telematics-engine-0.4.0.tgz}
+    version: 0.4.0
+    peerDependencies:
+      '@clickhouse/client': ^1.23.1
+    peerDependenciesMeta:
+      '@clickhouse/client':
+        optional: true
 
   flow-enums-runtime@0.0.6:
     resolution: {integrity: sha512-3PYnM29RFXwvAN6Pc/scUfkI7RwhQ/xqyLUyPNlXUp9S40zI8nup9tUSrTLSVnWGBN38FNiGWbwZOB6uR4OGdw==}
@@ -21030,6 +21039,12 @@ snapshots:
 
   flat@5.0.2: {}
 
+  fleet-telematics-engine@https://github.com/assettrackhq/fleet-telematics-engine/releases/download/v0.4.0/fleet-telematics-engine-0.4.0.tgz(@clickhouse/client@1.23.1):
+    dependencies:
+      zod: 4.6.7
+    optionalDependencies:
+      '@clickhouse/client': 1.23.1
+
   flow-enums-runtime@0.0.6: {}
 
   follow-redirects@1.16.3: {}
@@ -21410,7 +21425,7 @@ snapshots:
 
   history@4.10.1:
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.16
       loose-envify: 1.4.0
       resolve-pathname: 3.0.0
       tiny-invariant: 1.3.3
