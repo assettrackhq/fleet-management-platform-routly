@@ -45,7 +45,7 @@ export type DrivingLevel = NonNullable<DrivingSummaryRow['level']>;
 
 /**
  * The palette role each band is drawn in — success, accent, warning, danger:
- * the 600s on the light card and the 400s on the dark one (docs/DESIGN.md),
+ * the 600s on the light card and the 400s on the dark one (apps/docs/docs/mobile/design.md),
  * so a band keeps its contrast in both themes. Faint grey is "not scored",
  * not a fifth band.
  */

@@ -30,7 +30,6 @@ The query cache is written to disk (`lib/queryPersister.ts`) with a one-day ceil
 
 ## Source files
 
-- `apps/mobile/docs/DESIGN.md`
 - `apps/mobile/src/design/`
 - `apps/mobile/src/components/ui/`
 - `packages/tokens/tokens.json`

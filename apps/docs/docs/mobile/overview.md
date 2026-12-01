@@ -41,8 +41,6 @@ Setting `EXPO_PUBLIC_DEMO=true` serves the seeded fleet from `@routly/mocks` and
 
 ## Source files
 
-- `apps/mobile/docs/ARCHITECTURE.md`
-- `apps/mobile/docs/SCREENS.md`
 - `apps/mobile/package.json`
 - `apps/mobile/app.json`
 

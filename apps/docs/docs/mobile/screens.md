@@ -44,7 +44,6 @@ Lists and detail screens show skeleton placeholders shaped like the coming rows,
 
 ## Source files
 
-- `apps/mobile/docs/SCREENS.md`
 - `apps/mobile/app/(app)/live/`
 - `apps/mobile/app/(app)/(timeline)/`
 - `apps/mobile/app/(app)/(reports)/`

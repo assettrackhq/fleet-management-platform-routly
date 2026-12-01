@@ -133,7 +133,7 @@ pnpm demo                  # the seeded fleet, with no backend behind it
 ```
 
 Setup, screens, architecture and the design rules are under
-[apps/mobile/docs](./apps/mobile/docs). A device build needs Xcode or Android Studio;
+[the docs site](https://docs.routly.app/mobile/overview) (source in `apps/docs/docs/mobile/`). A device build needs Xcode or Android Studio;
 `pnpm start` alone does not. The web target Expo also builds is for looking at
 screens quickly, not a third client: MapLibre is native-only, so the fleet map
 falls back to the vehicle list there.

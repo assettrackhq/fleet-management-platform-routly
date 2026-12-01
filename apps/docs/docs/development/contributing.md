@@ -141,7 +141,7 @@ These hold for every change; reviewers and the checks below enforce them.
   `text-muted-foreground`. No `bg-white` and no Tailwind palette like
   `text-red-500`; a Biome rule enforces it. Status colours are `text-success`,
   `text-error`, `text-warning` and `text-info`; categories are `text-event-*`.
-  Mobile has its own palette (`apps/mobile/docs/DESIGN.md`).
+  Mobile has its own palette (`apps/docs/docs/mobile/design.md`).
 - **Response types come from `@routly/sdk`** (`components['schemas']`, or `paths`
   for inline responses), aliased once in `@/lib/api/types` in the frontend.
   `@routly/shared` holds request Zod schemas, the response Zod schemas that
@@ -149,7 +149,7 @@ These hold for every change; reviewers and the checks below enforce them.
 - **State management on the web.** Server state lives in React Query; UI state
   in `useState`, lifted state or context. No Zustand in `apps/frontend` and
   `apps/admin`. The mobile app does use Zustand, for its settings store; see
-  `apps/mobile/docs/ARCHITECTURE.md`.
+  `apps/docs/docs/mobile/overview.md`.
 - **Query keys come from factories** (`lib/queryKeys.ts` or the hook file's own
   `*Keys`), never an array literal at the call site; a lint rule rejects it.
 - **Layers point one way** in the frontend: `components/`, `lib/` and `hooks/`

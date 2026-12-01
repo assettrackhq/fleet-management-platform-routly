@@ -7,7 +7,7 @@ Routly: fleet management. pnpm + Turborepo monorepo.
 | `apps/backend/` | Fastify 5, Prisma 7 (Postgres), ClickHouse, Redis |
 | `apps/frontend/` | Vite, React 19, TanStack Router + Query, Tailwind + shadcn/ui, MapLibre |
 | `apps/admin/` | SUPER_ADMIN console, same stack as frontend; see `deploy/README.md` |
-| `apps/mobile/` | Expo + NativeWind; rules in `apps/mobile/docs/DESIGN.md` and `ARCHITECTURE.md` |
+| `apps/mobile/` | Expo + NativeWind; rules in `apps/docs/docs/mobile/` |
 | `packages/` | `@routly/{shared,ui,tokens,mocks,auth,sdk,config}`, `fleet-telematics-{analytics,store}` |
 
 ## Rules
@@ -24,7 +24,7 @@ The full contributor guide is `apps/docs/docs/development/contributing.md`; thes
   - Mobile has its own palette; see its docs.
 - **Response types come from `@routly/sdk`** (`components['schemas']`, or `paths` while responses are inline), aliased once in `@/lib/api/types`. `@routly/shared` holds request Zod schemas, response Zod schemas used to build the contract, enums and domain rules.
 - **`ApiError` is an interface** (an RFC 7807 body), so `instanceof` does not work. The client throws a plain `Error`; narrow with `error instanceof Error`.
-- **No Zustand in `apps/frontend` or `apps/admin`.** Server state lives in React Query; UI state in `useState`, lifted state or context. Mobile keeps its settings in Zustand (`apps/mobile/docs/ARCHITECTURE.md`).
+- **No Zustand in `apps/frontend` or `apps/admin`.** Server state lives in React Query; UI state in `useState`, lifted state or context. Mobile keeps its settings in Zustand (`apps/docs/docs/mobile/overview.md`).
 - **Vite, not Next.** Split heavy screens with `React.lazy` + `Suspense`, not `dynamic()`.
 - **TypeScript:** never `any`; use `unknown` and narrow it. Props are interfaces; unions are `type`.
 - **Touch targets** are ≥ 44px, and icon-only buttons get an `aria-label`.

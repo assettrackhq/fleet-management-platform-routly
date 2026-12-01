@@ -16,8 +16,8 @@
  * neutral greys with no hue at all, a near-black primary in light and a
  * near-white one in dark, a blue accent for the one thing that is a link, and
  * four signal colours measured for contrast against their own card. Anything
- * here must match `tailwind.config.js` — the role table in `docs/DESIGN.md`
- * says which shade each one is.
+ * here must match `tailwind.config.js` — `apps/docs/docs/mobile/design.md`
+ * says which shade each role takes.
  */
 
 export interface Palette {
