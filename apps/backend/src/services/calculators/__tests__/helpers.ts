@@ -1,4 +1,4 @@
-import type { NormalizedMessage } from '../../../types/index.js';
+import type { NormalizedMessage } from 'fleet-telematics-ingest';
 
 const baseMessage: NormalizedMessage = {
   deviceId: '1',

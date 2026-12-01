@@ -1,7 +1,7 @@
 import type { GeofenceData } from 'fleet-telematics-analytics';
+import { geofenceCalculator } from 'fleet-telematics-analytics';
 import { describe, expect, it } from 'vitest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import { geofenceCalculator } from '../../calculators/GeofenceCalculator.js';
 import { evaluateDynamicEventsBatch } from '../dynamicEvents.batch.js';
 import { makeConfig, makeFastify, makeMessage } from './statefulBatch.fakes.js';
 

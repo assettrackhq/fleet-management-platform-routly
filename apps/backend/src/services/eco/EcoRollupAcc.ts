@@ -1,6 +1,6 @@
+import { toSeverity } from 'fleet-telematics-analytics';
 import type { SeverityLevel } from '../../types/ecodriving.js';
 import type { ScoredEvent } from './EcoRollupFetch.js';
-import { toSeverity } from './EcoScoringEngine.js';
 
 /** Running accumulator for averaging scores + component sub-scores + totals. */
 export interface Acc {

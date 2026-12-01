@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import type { MessageContext } from 'fleet-telematics-analytics';
 import type { NormalizedMessage } from '../../types/index.js';
-import type { MessageContext } from '../calculators/index.js';
 import { type FleetUpdate, publishFleetUpdates } from '../fleetStream/bus.js';
 
 // The live map's deltas: one announcement per organisation per stored
