@@ -1,5 +1,6 @@
 import type { AccumulatorKind } from '@prisma/client';
 import { haversineDistance } from 'fleet-telematics-analytics';
+import { MAX_GAP_SECONDS } from 'fleet-telematics-store';
 import type { NormalizedMessage } from '../../types/index.js';
 
 export interface AccumulatorState {
@@ -22,7 +23,7 @@ export interface AccumulatorState {
  * van that was parked — and unlike a wrong interval, this one is permanent: it
  * goes into a running total that a service schedule is read off.
  */
-export const MAX_GAP_SECONDS = 15 * 60;
+export { MAX_GAP_SECONDS };
 
 /**
  * A jump further than this in one step is a GPS artefact, not a journey.

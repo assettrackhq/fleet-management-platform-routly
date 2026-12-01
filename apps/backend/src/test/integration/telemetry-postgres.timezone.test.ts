@@ -13,10 +13,11 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
+import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPrismaClient } from '../../lib/prismaClient.js';
 import { toIsoUtc } from '../../plugins/clickhouse/utils.js';
-import { createPostgresTelemetryStore } from '../../plugins/telemetry/postgres/index.js';
+import { prismaSqlClient } from '../../plugins/telemetry/prismaSqlClient.js';
 import type { NormalizedMessage } from '../../types/index.js';
 
 process.env.NODE_ENV = 'test';
@@ -47,7 +48,10 @@ describeIntegration('Postgres time zone', () => {
   });
 
   it('stores the instant it was given, as raw SQL reads it', async () => {
-    const telemetry = createPostgresTelemetryStore(prisma, console as never);
+    const telemetry = createPostgresTelemetryStore({
+      sql: prismaSqlClient(prisma),
+      logger: console,
+    });
     await telemetry.insert({
       ident: IDENT,
       timestamp: AT,

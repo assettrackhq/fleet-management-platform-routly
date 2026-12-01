@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import type { IntervalStats, StatWindow } from 'fleet-telematics-store';
 import { describe, expect, it, vi } from 'vitest';
-import type { IntervalStats, StatWindow } from '../../../../plugins/telemetry/intervalStats.js';
 import type { SensorRow } from '../../unit/types.js';
 import { capturedSensorValues } from '../capture.js';
 

@@ -1,8 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
-import type { TelemetryRow, TelemetryStore } from 'fleet-telematics-store';
+import { messageToRow, type TelemetryRow, type TelemetryStore } from 'fleet-telematics-store';
 import type Redis from 'ioredis';
 import type { NormalizedMessage } from '../../types/index.js';
-import { messageToRow } from './messageRow.js';
 
 /**
  * Each device's newest point, kept in Redis as `latest:{ident}`.

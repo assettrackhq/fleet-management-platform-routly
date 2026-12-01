@@ -1,5 +1,5 @@
+import { fuelBucketKey as bucketOf } from 'fleet-telematics-store';
 import { describe, expect, it } from 'vitest';
-import { fuelBucketKey as bucketOf } from '../../../plugins/telemetry/fuelBucketKey.js';
 import { DEFAULT_FUEL_PROFILE } from '../../analysis-config/index.js';
 import { buildFuelRow } from '../aggregation.js';
 import { fleetNormDays, withRateNorm } from '../normRows.js';
