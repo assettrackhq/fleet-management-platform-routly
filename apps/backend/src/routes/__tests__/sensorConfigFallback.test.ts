@@ -1,4 +1,4 @@
-import { DEFAULT_SENSOR_CONFIG, normalizeFlespiMessage } from 'fleet-telematics-ingest';
+import { DEFAULT_SENSOR_CONFIG, normalizeFlespiMessage } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 
 /**

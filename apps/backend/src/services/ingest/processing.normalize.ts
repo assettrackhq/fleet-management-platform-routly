@@ -1,7 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { MessageContext } from 'fleet-telematics-analytics';
-import type { RawMessage, TelemetryProvider } from 'fleet-telematics-ingest';
-import { normalizerService } from 'fleet-telematics-ingest';
+import type { MessageContext, RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
+import { normalizerService } from 'fleet-telematics-engine';
 import { config as envConfig } from '../../config/env.js';
 import type { NormalizedMessage } from '../../types/index.js';
 import { applyChannelRules } from '../sensors/unit/index.js';

@@ -1,6 +1,5 @@
 import type { AssetClass } from '@routly/shared';
-import type { SensorConfig } from 'fleet-telematics-ingest';
-import type { SeriesColumn, TelemetryRow } from 'fleet-telematics-store';
+import type { SensorConfig, SeriesColumn, TelemetryRow } from 'fleet-telematics-engine';
 
 /**
  * The telemetry channels a live fleet view can show as a column.

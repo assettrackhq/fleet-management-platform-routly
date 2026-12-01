@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { AlertsProfile } from 'fleet-telematics-analytics';
+import type { AlertsProfile } from 'fleet-telematics-engine';
 import { mergeEventConfig } from './eventConfigMerge.js';
 import type { EventTypeWithConfig, MergedEventConfig } from './eventConfigTypes.js';
 

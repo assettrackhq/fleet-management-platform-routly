@@ -1,4 +1,4 @@
-import type { GeofenceData } from 'fleet-telematics-analytics';
+import type { GeofenceData } from 'fleet-telematics-engine';
 
 export const BASE = '2026-01-01T00:00:00.000Z';
 

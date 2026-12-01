@@ -53,9 +53,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Every workspace package the backend imports, not just @routly/shared.
-      # fleet-telematics-analytics and fleet-telematics-store both resolve to
-      # ./dist/index.js, so without their dist the integration suite died at
-      # import with "Failed to resolve entry for package" — 15 of 16 files.
+      # They resolve to ./dist/index.js, so without their dist the integration
+      # suite died at import with "Failed to resolve entry for package".
       # `^...` is "the dependencies of, excluding itself".
       - name: Build workspace dependencies
         run: pnpm --filter "@routly/backend^..." build
@@ -196,9 +195,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Every workspace package the backend imports, not just @routly/shared.
-      # fleet-telematics-analytics and fleet-telematics-store both resolve to
-      # ./dist/index.js, so without their dist the integration suite died at
-      # import with "Failed to resolve entry for package" — 15 of 16 files.
+      # They resolve to ./dist/index.js, so without their dist the integration
+      # suite died at import with "Failed to resolve entry for package".
       # `^...` is "the dependencies of, excluding itself".
       - name: Build workspace dependencies
         run: pnpm --filter "@routly/backend^..." build

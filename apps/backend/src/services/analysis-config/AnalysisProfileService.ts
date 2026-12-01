@@ -1,10 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
-import type {
-  AnalysisProfileKind,
-  ProfileLayer,
-  ResolvedProfile,
-} from 'fleet-telematics-analytics';
-import { ancestry, index, resolveProfile, toLayer } from 'fleet-telematics-analytics';
+import type { AnalysisProfileKind, ProfileLayer, ResolvedProfile } from 'fleet-telematics-engine';
+import { ancestry, index, resolveProfile, toLayer } from 'fleet-telematics-engine';
 import type { CacheHelper } from '../../plugins/redis/types.js';
 import { vehicleFacts } from '../ingest/batchContext.js';
 import {
@@ -16,7 +12,7 @@ import {
   SYSTEM_PROFILES_KEY,
 } from './profileCache.js';
 
-export { ancestry, toLayer } from 'fleet-telematics-analytics';
+export { ancestry, toLayer } from 'fleet-telematics-engine';
 export { invalidateProfiles } from './profileCache.js';
 
 /** The database spells the kinds in upper case; the analysis code does not. */

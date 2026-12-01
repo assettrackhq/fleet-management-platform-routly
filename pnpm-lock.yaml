@@ -206,15 +206,9 @@ importers:
       fastify-plugin:
         specifier: ^6.0.0
         version: 6.0.0
-      fleet-telematics-analytics:
-        specifier: link:../../../fleet-telematics-engine/packages/fleet-telematics-analytics
-        version: link:../../../fleet-telematics-engine/packages/fleet-telematics-analytics
-      fleet-telematics-ingest:
-        specifier: link:../../../fleet-telematics-engine/packages/fleet-telematics-ingest
-        version: link:../../../fleet-telematics-engine/packages/fleet-telematics-ingest
-      fleet-telematics-store:
-        specifier: link:../../../fleet-telematics-engine/packages/fleet-telematics-store
-        version: link:../../../fleet-telematics-engine/packages/fleet-telematics-store
+      fleet-telematics-engine:
+        specifier: link:../../../fleet-telematics-engine/packages/fleet-telematics-engine
+        version: link:../../../fleet-telematics-engine/packages/fleet-telematics-engine
       ioredis:
         specifier: ^6.0.0
         version: 6.0.0

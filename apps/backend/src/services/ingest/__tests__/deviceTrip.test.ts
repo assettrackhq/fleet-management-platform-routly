@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { DEFAULT_TRIP_PROFILE } from 'fleet-telematics-analytics';
-import type { SensorDefinitions } from 'fleet-telematics-ingest';
+import type { SensorDefinitions } from 'fleet-telematics-engine';
+import { DEFAULT_TRIP_PROFILE } from 'fleet-telematics-engine';
 import { describe, expect, it, vi } from 'vitest';
 import { makeMessage } from '../../calculators/__tests__/helpers.js';
 import { readTripSignals, resolveDeviceTrip } from '../deviceTrip.js';

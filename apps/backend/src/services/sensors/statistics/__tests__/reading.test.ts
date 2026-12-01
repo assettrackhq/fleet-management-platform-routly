@@ -1,4 +1,4 @@
-import type { SensorRow } from 'fleet-telematics-ingest';
+import type { SensorRow } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 import { statSourceFor } from '../reading.js';
 

@@ -6,7 +6,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { NormalizedMessage } from 'fleet-telematics-store';
+import type { NormalizedMessage } from 'fleet-telematics-engine';
 import { afterAll, beforeAll, expect } from 'vitest';
 import { assignDevice } from '../../services/devices/assignments.js';
 import { tripRows } from '../tripRows.js';

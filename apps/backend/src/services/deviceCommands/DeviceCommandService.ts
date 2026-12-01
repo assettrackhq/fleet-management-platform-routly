@@ -1,6 +1,6 @@
 import type { DeviceCommand, DeviceCommandType, Prisma } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
-import { CommandError } from 'fleet-telematics-ingest';
+import { CommandError } from 'fleet-telematics-engine';
 import { currentDeviceOf, deviceIdentitySelect, withDeviceIdentity } from '../devices/identity.js';
 import { checkCommandSafety } from './safety.js';
 import { commandSenderFor } from './senders.js';

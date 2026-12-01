@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { isPointInGeofence } from 'fleet-telematics-analytics';
+import { isPointInGeofence } from 'fleet-telematics-engine';
 import type { ReportConfig } from './types.js';
 
 type EventRow = { lat: number | null; lon: number | null };

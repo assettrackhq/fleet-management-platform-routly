@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient, ReportTemplate } from '@prisma/client';
 import type { FastifyBaseLogger } from 'fastify';
-import type { TelemetryStore } from 'fleet-telematics-store';
+import type { TelemetryStore } from 'fleet-telematics-engine';
 import { generateReportSchema } from '../apiSchemas.js';
 import { type DeliveryOutcome, deliverReport, type ReportMailTransport } from '../delivery.js';
 import { ownerReportScope } from '../ownerScope.js';

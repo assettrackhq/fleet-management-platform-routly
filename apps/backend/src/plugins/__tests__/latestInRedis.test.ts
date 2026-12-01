@@ -1,4 +1,4 @@
-import type { TelemetryRow, TelemetryStore } from 'fleet-telematics-store';
+import type { TelemetryRow, TelemetryStore } from 'fleet-telematics-engine';
 import { describe, expect, it, vi } from 'vitest';
 import { createInMemoryRedisMock } from '../redis/inMemoryRedis.js';
 import { withLatestInRedis } from '../telemetry/latestInRedis.js';

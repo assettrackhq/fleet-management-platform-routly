@@ -5,7 +5,7 @@ import {
   FlespiCommands,
   GenericHttpCommands,
   TraccarCommands,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 import {
   loadFlespiCommandConfig,
   loadGenericCommandConfig,

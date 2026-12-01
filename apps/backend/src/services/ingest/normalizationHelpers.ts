@@ -1,5 +1,5 @@
-import type { RawMessage, TelemetryProvider } from 'fleet-telematics-ingest';
-import { DEFAULT_SENSOR_CONFIG } from 'fleet-telematics-ingest';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
+import { DEFAULT_SENSOR_CONFIG } from 'fleet-telematics-engine';
 import type { SensorConfig } from '../../types/index.js';
 import type { DeviceIndexEntry } from './index.js';
 

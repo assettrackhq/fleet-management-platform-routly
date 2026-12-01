@@ -2,7 +2,7 @@ import type {
   FlespiCommandConfig,
   GenericCommandConfig,
   TraccarCommandConfig,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 import { config } from '../../config/env.js';
 
 /** Outbound gateway credentials, read from the environment for the senders. */

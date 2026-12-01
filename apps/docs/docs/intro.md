@@ -25,7 +25,7 @@ Trackers never talk to Routly directly. Telemetry arrives as webhooks from one o
 |---|---|
 | Platform (everything unless noted) | `AGPL-3.0-only` |
 | Same code under a paid agreement | Commercial licence in `LICENSE-COMMERCIAL.md` |
-| `@routly/sdk`, `fleet-telematics-analytics`, `fleet-telematics-store` | `Apache-2.0` |
+| `@routly/sdk`, `fleet-telematics-engine` (separate repository) | `Apache-2.0` |
 
 Self-hosting the platform for your own fleet triggers nothing under the AGPL. Reselling access to it, white-labelling it, or embedding it in closed-source software needs the commercial licence. This table is not legal advice; read `LICENSE` and `LICENSE-COMMERCIAL.md`.
 
@@ -68,7 +68,6 @@ The current release is `v0.2.0`. Every package in the workspace carries one vers
 - `LICENSE`
 - `LICENSE-COMMERCIAL.md`
 - `package.json`
-- `packages/fleet-telematics-analytics/package.json`
 
 ## Related
 

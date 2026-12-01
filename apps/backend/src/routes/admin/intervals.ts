@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { IntervalBackfill } from 'fleet-telematics-analytics';
+import { IntervalBackfill } from 'fleet-telematics-engine';
 import { z } from 'zod';
 import { requestSchemas } from '../../lib/openapi/request.js';
 import { responseSchemas } from '../../lib/openapi/response.js';

@@ -3,7 +3,7 @@ export type {
   AlertsProfile,
   ScoringProfile,
   TripProfile,
-} from 'fleet-telematics-analytics';
+} from 'fleet-telematics-engine';
 export {
   DEFAULT_FUEL_PROFILE,
   DEFAULT_PROFILES,
@@ -11,5 +11,5 @@ export {
   effectiveTripProfile,
   type FuelProfile,
   LAYER_SCHEMAS,
-} from 'fleet-telematics-analytics';
+} from 'fleet-telematics-engine';
 export { AnalysisProfileService } from './AnalysisProfileService.js';

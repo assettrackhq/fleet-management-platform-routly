@@ -1,6 +1,6 @@
 import type { GeofenceCategory } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
-import { haversineDistance, isPointInGeofence } from 'fleet-telematics-analytics';
+import { haversineDistance, isPointInGeofence } from 'fleet-telematics-engine';
 
 export interface Point {
   lat: number;

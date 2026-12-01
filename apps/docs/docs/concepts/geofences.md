@@ -48,7 +48,7 @@ Zone sets are cached per organisation (`GeofenceConfigLoader`) and reloaded on c
 - `apps/backend/src/routes/geofences/`: CRUD, groups, events, check-point
 - `apps/backend/src/services/calculators/GeofenceCalculator.ts`: transitions and dwell
 - `apps/backend/src/services/calculators/GeofenceConfigLoader.ts`: cached zone set per organisation
-- `packages/fleet-telematics-analytics/src/geometry.ts`: haversine, point in polygon and circle
+- `fleet-telematics-engine` (`src/analytics/geometry.ts` in its repository): haversine, point in polygon and circle
 
 ## Related
 

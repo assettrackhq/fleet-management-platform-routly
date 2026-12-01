@@ -1,6 +1,5 @@
-import type { ScoringProfile, TripProfile } from 'fleet-telematics-analytics';
-import { EcoDrivingCalculator, rowsToMessages, TripCalculator } from 'fleet-telematics-analytics';
-import type { TelemetryRow } from 'fleet-telematics-store';
+import type { ScoringProfile, TelemetryRow, TripProfile } from 'fleet-telematics-engine';
+import { EcoDrivingCalculator, rowsToMessages, TripCalculator } from 'fleet-telematics-engine';
 import type { Event } from '../../types/index.js';
 
 export interface TripReplayOptions {

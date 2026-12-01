@@ -1,5 +1,5 @@
 import type { SensorChannel, SensorType } from '@routly/shared';
-import { effectiveMappingConfig, planMappingSensors } from 'fleet-telematics-ingest';
+import { effectiveMappingConfig, planMappingSensors } from 'fleet-telematics-engine';
 import {
   currentDeviceOf,
   deviceIdentitySelect,

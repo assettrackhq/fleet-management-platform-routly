@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import type { FuelProfile } from 'fleet-telematics-analytics';
-import { FUEL_CONFIG_KEY, FuelCalculator } from 'fleet-telematics-analytics';
+import type { FuelProfile } from 'fleet-telematics-engine';
+import { FUEL_CONFIG_KEY, FuelCalculator } from 'fleet-telematics-engine';
 import { upsertReplayedEvents } from '../../repositories/replayedEvents.js';
 import type { Event, NormalizedMessage } from '../../types/index.js';
 import { deviceIdsAt } from '../devices/identWindows.js';

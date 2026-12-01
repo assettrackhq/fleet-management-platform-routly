@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { MessageContext } from 'fleet-telematics-analytics';
+import type { MessageContext } from 'fleet-telematics-engine';
 import type { NormalizedMessage } from '../../types/index.js';
 import { type FleetUpdate, publishFleetUpdates } from '../fleetStream/bus.js';
 

@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyBaseLogger } from 'fastify';
-import type { TelemetryStore } from 'fleet-telematics-store';
+import type { TelemetryStore } from 'fleet-telematics-engine';
 import type { ReportMailTransport } from './delivery.js';
 import { executeScheduledRun } from './runs/scheduled.js';
 import { isDue, parseSchedule } from './schedule.js';

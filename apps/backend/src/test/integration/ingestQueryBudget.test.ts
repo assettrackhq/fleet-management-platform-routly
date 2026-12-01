@@ -7,7 +7,7 @@
 
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
-import type { RawMessage, TelemetryProvider } from 'fleet-telematics-ingest';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runWebhookPipeline } from '../../services/ingest/processing.js';
 import type { NormalizedMessage } from '../../types/index.js';

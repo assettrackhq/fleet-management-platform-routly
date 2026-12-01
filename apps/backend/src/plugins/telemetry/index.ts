@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
-import type { TelemetryStore } from 'fleet-telematics-store';
-import { createClickhouseTelemetryStore } from 'fleet-telematics-store/clickhouse';
-import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
+import type { TelemetryStore } from 'fleet-telematics-engine';
+import { createClickhouseTelemetryStore } from 'fleet-telematics-engine/clickhouse';
+import { createPostgresTelemetryStore } from 'fleet-telematics-engine/postgres';
 import { config } from '../../config/env.js';
 import clickhousePlugin from '../clickhouse/index.js';
 import type { ClickHousePluginOptions } from '../clickhouse/types.js';

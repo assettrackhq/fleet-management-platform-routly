@@ -1,11 +1,11 @@
-import type { FlespiEnv, GenericEnv, TraccarEnv } from 'fleet-telematics-ingest';
+import type { FlespiEnv, GenericEnv, TraccarEnv } from 'fleet-telematics-engine';
 import { config } from '../../config/env.js';
 import { allowUnauthenticatedIngest } from './ingestAuth.js';
 
 /**
  * What the provider adapters read from the environment, as getters so the
  * config is still read when a request arrives, the way the adapters did before
- * they moved into `fleet-telematics-ingest`.
+ * they moved into `fleet-telematics-engine`.
  */
 
 export function flespiEnv(): FlespiEnv {

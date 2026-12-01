@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { EventConfigMap, GeofenceData } from 'fleet-telematics-analytics';
-import { prefetchConfigsForVehicles } from 'fleet-telematics-analytics';
+import type { EventConfigMap, GeofenceData } from 'fleet-telematics-engine';
+import { prefetchConfigsForVehicles } from 'fleet-telematics-engine';
 import type { AlertsProfile, ScoringProfile } from '../analysis-config/index.js';
 
 /**

@@ -6,8 +6,8 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
-import type { TelemetryStore } from 'fleet-telematics-store';
-import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
+import type { TelemetryStore } from 'fleet-telematics-engine';
+import { createPostgresTelemetryStore } from 'fleet-telematics-engine/postgres';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { createPrismaClient } from '../../lib/prismaClient.js';
 import { prismaSqlClient } from '../../plugins/telemetry/prismaSqlClient.js';

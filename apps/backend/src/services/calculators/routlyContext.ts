@@ -7,7 +7,7 @@ import type {
   IntervalRecord,
   JobContext,
   StateWrite,
-} from 'fleet-telematics-analytics';
+} from 'fleet-telematics-engine';
 import { AnalysisProfileService } from '../analysis-config/AnalysisProfileService.js';
 import {
   currentDeviceOf,

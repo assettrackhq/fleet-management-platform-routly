@@ -1,4 +1,4 @@
-import { fuelBucketKey as bucketOf } from 'fleet-telematics-store';
+import { fuelBucketKey as bucketOf } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_FUEL_PROFILE } from '../../analysis-config/index.js';
 import { buildFuelRow } from '../aggregation.js';

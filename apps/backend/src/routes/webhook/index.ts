@@ -5,7 +5,7 @@ import {
   getProvider,
   registerProvider,
   TraccarProvider,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 import { runWebhookPipeline } from '../../services/ingest/processing.js';
 import { flespiEnv, genericEnv, traccarEnv } from '../../services/telemetry-providers/hostEnv.js';
 import { webhookPostCheck, webhookPostResponse, webhookTestResponses } from './schemas.js';

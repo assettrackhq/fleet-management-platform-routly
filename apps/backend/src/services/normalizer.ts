@@ -1,1 +1,1 @@
-export * from 'fleet-telematics-ingest';
+export * from 'fleet-telematics-engine';

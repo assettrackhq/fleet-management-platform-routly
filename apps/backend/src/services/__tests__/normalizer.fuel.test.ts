@@ -1,4 +1,4 @@
-import { NormalizerService } from 'fleet-telematics-ingest';
+import { NormalizerService } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 
 describe('NormalizerService', () => {

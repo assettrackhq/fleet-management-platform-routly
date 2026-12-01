@@ -1,7 +1,11 @@
 import { CHANNEL_NAMES, SENSOR_TYPES, type SensorChannel, type SensorType } from '@routly/shared';
-import type { SensorDefinitions, SensorRow } from 'fleet-telematics-ingest';
-import { channelOf, compileSensors } from 'fleet-telematics-ingest';
-import type { SeriesColumn, StatReading } from 'fleet-telematics-store';
+import type {
+  SensorDefinitions,
+  SensorRow,
+  SeriesColumn,
+  StatReading,
+} from 'fleet-telematics-engine';
+import { channelOf, compileSensors } from 'fleet-telematics-engine';
 
 /**
  * Which stored value a unit's sensor of a type is, for statistics (#265).

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { RawMessage, TelemetryProvider } from 'fleet-telematics-ingest';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
 import type { WebhookPipelineResult } from './ingest/processing.js';
 
 /**

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { ScoringProfile } from 'fleet-telematics-analytics';
-import { effectiveTripProfile } from 'fleet-telematics-analytics';
+import type { ScoringProfile } from 'fleet-telematics-engine';
+import { effectiveTripProfile } from 'fleet-telematics-engine';
 import type { Event } from '../../types/index.js';
 import { AnalysisProfileService } from '../analysis-config/AnalysisProfileService.js';
 import { currentDeviceOf, deviceIdentitySelect, withDeviceIdentity } from '../devices/identity.js';

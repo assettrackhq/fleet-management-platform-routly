@@ -2,7 +2,7 @@ import {
   DEFAULT_SENSOR_CONFIG,
   normalizeMileage,
   VALIDATION_LIMITS,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 import type { FlespiMessage } from '../../types/index.js';
 

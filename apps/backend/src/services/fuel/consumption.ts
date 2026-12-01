@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { fuelConsumed, openingLevels } from 'fleet-telematics-analytics';
-import type { FuelBucketRow, FuelIdentBucket, TelemetryStats } from 'fleet-telematics-store';
+import type { FuelBucketRow, FuelIdentBucket, TelemetryStats } from 'fleet-telematics-engine';
+import { fuelConsumed, openingLevels } from 'fleet-telematics-engine';
 
 /**
  * Litres burnt: the one place that puts the telemetry store's fuel readings

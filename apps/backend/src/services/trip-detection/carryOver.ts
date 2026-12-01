@@ -1,4 +1,4 @@
-import type { TripMatch } from 'fleet-telematics-analytics';
+import type { TripMatch } from 'fleet-telematics-engine';
 import { inheritedBySplit, mergeInto } from './mergeTrip.js';
 import { createTrip, deleteTrips, updateTrip } from './tripActivity.js';
 import { annotated, recordOnTrip, type StoredTrip, type TripFigures, type Tx } from './tripRows.js';

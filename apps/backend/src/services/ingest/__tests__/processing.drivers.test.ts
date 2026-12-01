@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { MessageContext } from 'fleet-telematics-analytics';
+import type { MessageContext } from 'fleet-telematics-engine';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const resolveBatch = vi.fn();
