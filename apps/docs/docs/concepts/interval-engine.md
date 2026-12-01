@@ -58,12 +58,12 @@ Calculators live in the `CALCULATORS` kind of the analysis profile ladder. The s
 
 ## Source files
 
-- `apps/backend/src/services/calculators/engine/IntervalEngine.ts`: feeds messages through calculators, writes `Activity` rows
-- `apps/backend/src/services/calculators/engine/schema.ts`: `calculatorSchema`
-- `apps/backend/src/services/calculators/engine/builtins.ts`: `BUILTIN_CALCULATORS`
-- `apps/backend/src/services/calculators/engine/sweeper.ts`: closes intervals left open, 36 hour state TTL
-- `apps/backend/src/services/calculators/engine/connectivity.ts`: silence monitor
-- `apps/backend/src/services/calculators/pipeline.ts`: engine position in the ingest pipeline
+- [`fleet-telematics-engine/src/analytics/calculators/engine/IntervalEngine.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/engine/IntervalEngine.ts): feeds messages through calculators, writes `Activity` rows
+- [`fleet-telematics-engine/src/analytics/calculators/engine/schema.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/engine/schema.ts): `calculatorSchema`
+- [`fleet-telematics-engine/src/analytics/calculators/engine/builtins.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/engine/builtins.ts): `BUILTIN_CALCULATORS`
+- [`fleet-telematics-engine/src/analytics/calculators/engine/sweeper.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/engine/sweeper.ts): closes intervals left open, 36 hour state TTL
+- [`fleet-telematics-engine/src/analytics/calculators/engine/connectivity.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/engine/connectivity.ts): silence monitor
+- [`fleet-telematics-engine/src/analytics/calculators/pipeline.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/pipeline.ts): engine position in the ingest pipeline
 - `apps/backend/src/routes/activities/`: `/v1/activities` list, summary, detail
 - `apps/backend/prisma/schema.prisma`: model `Activity`
 

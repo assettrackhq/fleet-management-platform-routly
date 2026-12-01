@@ -14,17 +14,6 @@ export interface AccumulatorState {
 }
 
 /**
- * A gap longer than this is silence, not work.
- *
- * The engine-hours accumulator credits the time since the last message when
- * that message had the engine running. A tracker that loses signal in a tunnel
- * and returns an hour later would otherwise book an hour of engine time for a
- * van that was parked — and unlike a wrong interval, this one is permanent: it
- * goes into a running total that a service schedule is read off.
- */
-export { MAX_GAP_SECONDS };
-
-/**
  * A jump further than this in one step is a GPS artefact, not a journey.
  *
  * Trackers report the odd wild fix — a bad almanac, a reflection in a city

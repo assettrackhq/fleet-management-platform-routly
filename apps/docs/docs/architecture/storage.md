@@ -80,7 +80,7 @@ In integration tests, `expectQueryBudget(prisma, fn, max)` from `apps/backend/sr
 
 - `apps/backend/prisma/schema.prisma`, `apps/backend/prisma/migrations/`, `apps/backend/prisma.config.ts`
 - `apps/backend/src/plugins/prisma.ts`, `apps/backend/src/lib/prismaClient.ts`
-- `apps/backend/src/plugins/clickhouse/`, `apps/backend/src/plugins/telemetry/postgres/`
+- `apps/backend/src/plugins/clickhouse/`, [`fleet-telematics-engine/src/store/postgres/`](https://github.com/assettrackhq/fleet-telematics-engine/tree/main/packages/fleet-telematics-engine/src/store/postgres)
 - `deploy/docker/clickhouse/migrations/`
 - `apps/backend/scripts/clickhouse-migrate.ts`, `apps/backend/src/plugins/redis/`
 - `apps/backend/scripts/db-perf-seed.ts`, `apps/backend/scripts/db-explain.ts`, `apps/backend/src/test/queryBudget.ts`

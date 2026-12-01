@@ -136,10 +136,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      # --ignore-scripts: an audit reads the lockfile, it does not need any
-      # package's install hooks to run first.
+      # Install hooks run here as they do in the CI job. With --ignore-scripts
+      # pnpm files a tarball dependency (fleet-telematics-engine, from its
+      # GitHub release) as not built, and `pnpm licenses list` then fails with
+      # ERR_PNPM_MISSING_PACKAGE_INDEX_FILE.
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile
 
       # Fails on anything at all, because the tree is at zero: every advisory
       # here was either upgraded away or pinned through pnpm.overrides, and the
