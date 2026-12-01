@@ -1,5 +1,5 @@
+import type { NormalizedMessage } from 'fleet-telematics-ingest';
 import { describe, expect, it } from 'vitest';
-import type { NormalizedMessage } from '../../../types/telemetry.js';
 import {
   getAllInitialStates,
   getCalculatorNames,

@@ -5,8 +5,8 @@ import {
   type SensorType,
   type UpdateSensorInput,
 } from '@routly/shared';
+import { compile } from 'fleet-telematics-ingest';
 import { badRequest, conflict } from '../../../utils/httpErrors.js';
-import { compile } from '../../expressions/index.js';
 
 /**
  * What a sensor write must satisfy beyond its schema: things that depend on

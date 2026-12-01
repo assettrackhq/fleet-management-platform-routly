@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import type { SensorRow } from 'fleet-telematics-ingest';
 import type { IntervalStats, StatWindow } from 'fleet-telematics-store';
 import { describe, expect, it, vi } from 'vitest';
-import type { SensorRow } from '../../unit/types.js';
 import { capturedSensorValues } from '../capture.js';
 
 const row = (over: Partial<SensorRow>): SensorRow => ({

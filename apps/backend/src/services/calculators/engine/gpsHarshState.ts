@@ -1,5 +1,5 @@
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { SensorDefinitions } from '../../sensors/definitions.js';
 import {
   detectGpsHarsh,
   GPS_HARSH_SLUGS,

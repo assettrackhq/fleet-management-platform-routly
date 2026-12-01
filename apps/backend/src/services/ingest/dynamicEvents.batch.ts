@@ -1,9 +1,9 @@
 import { SYSTEM_STATE_SLUGS } from '@routly/shared';
 import type { FastifyInstance } from 'fastify';
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../types/index.js';
 import type { GeneratedEvent, MergedEventConfig } from '../events/types.js';
 import { OFFLINE_SLUG } from '../offline/plan.js';
-import type { SensorDefinitions } from '../sensors/definitions.js';
 import { resolveMappings } from '../sensors/mappings.js';
 import { resolveSensorTypes, type SensorNamesByType } from '../sensors/unitTypes.js';
 import {

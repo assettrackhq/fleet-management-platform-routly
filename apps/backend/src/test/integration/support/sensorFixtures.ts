@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
-import type { SensorDefinitions } from '../../../services/sensors/definitions.js';
-import { planMappingSensors } from '../../../services/sensors/unit/resolve.js';
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
+import { planMappingSensors } from 'fleet-telematics-ingest';
 
 /** Stored sensors for an integration fixture's channel mapping and named definitions. */
 export function sensorFixtures(

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-ingest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { RawMessage, TelemetryProvider } from '../../telemetry-providers/types.js';
 
 /**
  * Telemetry from a device with no vehicle behind it is normalized, counted as

@@ -1,8 +1,13 @@
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
+import {
+  resolveUnitSensors,
+  type SensorDefinitions,
+  sensorDefinitionsSchema,
+  trackerTypeOf,
+  type UnitSensorSource,
+} from 'fleet-telematics-ingest';
 import { currentDeviceOf, withCurrentDevice } from '../devices/identity.js';
-import { type SensorDefinitions, sensorDefinitionsSchema } from './definitions.js';
-import { resolveUnitSensors, trackerTypeOf, type UnitSensorSource } from './unit/resolve.js';
 import { SENSOR_ROW_SELECT } from './unit/select.js';
 import { invalidateSensorTypes } from './unitTypes.js';
 

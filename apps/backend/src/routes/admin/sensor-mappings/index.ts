@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { sensorReader } from 'fleet-telematics-ingest';
 import { requestSchemas } from '../../../lib/openapi/request.js';
 import { requireOrganizationId } from '../../../plugins/tenant.js';
-import { sensorReader } from '../../../services/sensors/index.js';
 import { listMappingRungs, saveSensorMapping } from '../../../services/sensors/mappingStore.js';
 import { invalidateMappings } from '../../../services/sensors/mappings.js';
 import type { NormalizedMessage } from '../../../types/index.js';

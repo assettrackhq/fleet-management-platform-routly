@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
+import type { RawMessage } from 'fleet-telematics-ingest';
 import { config as envConfig } from '../../config/env.js';
-import type { RawMessage } from '../../services/telemetry-providers/types.js';
 import { BufferQueue, type StreamRedis } from '../../services/webhookBuffer/bufferQueue.js';
 import type { WebhookBuffer, WebhookBufferConfig } from './types.js';
 

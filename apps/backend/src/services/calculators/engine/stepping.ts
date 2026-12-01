@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { SensorDefinitions } from '../../sensors/definitions.js';
 import type { DriverSpan } from './drivers.js';
 import { driverAt } from './drivers.js';
 import { GpsHarshFallback, type GpsHarshState } from './gpsHarshState.js';
