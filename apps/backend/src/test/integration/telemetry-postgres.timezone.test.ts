@@ -13,7 +13,7 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
-import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
+import { createPostgresTelemetryStore } from 'fleet-telematics-engine/postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPrismaClient } from '../../lib/prismaClient.js';
 import { toIsoUtc } from '../../plugins/clickhouse/utils.js';

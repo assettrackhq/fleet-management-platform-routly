@@ -11,7 +11,7 @@
  */
 
 import type { PrismaClient } from '@prisma/client';
-import { toSeverity } from 'fleet-telematics-analytics';
+import { toSeverity } from 'fleet-telematics-engine';
 import type {
   DriverEcoSummary,
   EcoBreakdown,

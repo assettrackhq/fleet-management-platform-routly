@@ -1,4 +1,4 @@
-import { EcoDrivingCalculator } from 'fleet-telematics-analytics';
+import { EcoDrivingCalculator } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 import type { EcoState, Event } from '../../../types/index.js';
 import { makeMessage } from '../../calculators/__tests__/helpers.js';

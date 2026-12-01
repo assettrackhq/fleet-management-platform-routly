@@ -1,4 +1,4 @@
-import type { TelemetryRow } from 'fleet-telematics-store';
+import type { TelemetryRow } from 'fleet-telematics-engine';
 import { describe, expect, it, vi } from 'vitest';
 import { readChunk } from '../readChunk.js';
 

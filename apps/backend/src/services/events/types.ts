@@ -40,7 +40,7 @@ export interface TriggerEvaluationResult {
 // Stateful evaluator context
 // ============================================
 
-import type { GeofenceData } from 'fleet-telematics-analytics';
+import type { GeofenceData } from 'fleet-telematics-engine';
 
 /**
  * Per-device, per-event-type persisted state for the DurationEvaluator.

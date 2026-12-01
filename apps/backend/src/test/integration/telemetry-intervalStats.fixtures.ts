@@ -7,9 +7,9 @@
 
 import { createClient } from '@clickhouse/client';
 import type { PrismaClient } from '@prisma/client';
-import type { StatReading, StatWindow, TelemetryStore } from 'fleet-telematics-store';
-import { createClickhouseTelemetryStore } from 'fleet-telematics-store/clickhouse';
-import { createPostgresTelemetryStore } from 'fleet-telematics-store/postgres';
+import type { StatReading, StatWindow, TelemetryStore } from 'fleet-telematics-engine';
+import { createClickhouseTelemetryStore } from 'fleet-telematics-engine/clickhouse';
+import { createPostgresTelemetryStore } from 'fleet-telematics-engine/postgres';
 import { afterAll, beforeAll } from 'vitest';
 import { createPrismaClient } from '../../lib/prismaClient.js';
 import { prismaSqlClient } from '../../plugins/telemetry/prismaSqlClient.js';

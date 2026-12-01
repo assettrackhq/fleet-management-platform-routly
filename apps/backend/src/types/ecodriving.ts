@@ -1,4 +1,4 @@
-import type { EcoBreakdown, SeverityLevel } from 'fleet-telematics-analytics';
+import type { EcoBreakdown, SeverityLevel } from 'fleet-telematics-engine';
 
 export type {
   EcoBreakdown,
@@ -6,8 +6,8 @@ export type {
   EcoScore,
   SeverityLevel,
   TripEcoMetrics,
-} from 'fleet-telematics-analytics';
-export { ECO_SEVERITY_THRESHOLDS, ECO_WEIGHTS } from 'fleet-telematics-analytics';
+} from 'fleet-telematics-engine';
+export { ECO_SEVERITY_THRESHOLDS, ECO_WEIGHTS } from 'fleet-telematics-engine';
 
 /** Aggregated eco summary shared shape (driver / vehicle / fleet rollups). */
 interface EcoSummaryBase {

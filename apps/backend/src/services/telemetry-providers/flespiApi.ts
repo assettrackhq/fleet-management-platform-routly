@@ -2,7 +2,7 @@ import {
   checkToken as checkFlespiToken,
   listChannels as listFlespiChannels,
   listDevices as listFlespiDevices,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 import { config } from '../../config/env.js';
 
 /** The Flespi registry calls, pointed at this deployment's `FLESPI_API_URL`. */

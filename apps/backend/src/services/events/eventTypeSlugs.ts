@@ -1,6 +1,6 @@
 import { eventTypeOfSlug, SYSTEM_STATE_SLUGS } from '@routly/shared';
 import type { FastifyInstance } from 'fastify';
-import { BUILTIN_ACTIVITY_SLUGS } from 'fleet-telematics-analytics';
+import { BUILTIN_ACTIVITY_SLUGS } from 'fleet-telematics-engine';
 import { conflict } from '../../utils/httpErrors.js';
 
 /**

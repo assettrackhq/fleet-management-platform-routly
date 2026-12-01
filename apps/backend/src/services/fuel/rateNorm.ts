@@ -1,4 +1,4 @@
-import type { FuelBucketRow } from 'fleet-telematics-store';
+import type { FuelBucketRow } from 'fleet-telematics-engine';
 import type { FuelProfile } from '../analysis-config/index.js';
 
 /**

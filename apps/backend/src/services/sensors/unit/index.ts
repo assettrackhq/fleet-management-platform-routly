@@ -1,4 +1,4 @@
-export type { ChannelRule, SensorDraft, SensorRow } from 'fleet-telematics-ingest';
+export type { ChannelRule, SensorDraft, SensorRow } from 'fleet-telematics-engine';
 export {
   applyChannelRules,
   channelOf,
@@ -10,7 +10,7 @@ export {
   previewSensor,
   resolveUnitSensors,
   storedAsRaw,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 export {
   invalidateUnitSensors,
   mappingSensors,

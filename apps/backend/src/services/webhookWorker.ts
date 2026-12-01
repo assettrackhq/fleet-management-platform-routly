@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { getProvider } from 'fleet-telematics-ingest';
+import { getProvider } from 'fleet-telematics-engine';
 import { getConfig } from '../config/env.js';
 import type {
   WebhookBufferConfig,

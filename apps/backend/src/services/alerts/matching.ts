@@ -1,6 +1,6 @@
 import type { EventAction, EventActionTrigger } from '@prisma/client';
 import { eventTypeOfSlug } from '@routly/shared';
-import { isPointInGeofence } from 'fleet-telematics-analytics';
+import { isPointInGeofence } from 'fleet-telematics-engine';
 
 export interface MatchableEvent {
   /** The event's id, or the closed trip activity's when `source` is `activity`. */

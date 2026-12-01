@@ -1,4 +1,4 @@
-import { sensorDefinitionsSchema } from 'fleet-telematics-ingest';
+import { sensorDefinitionsSchema } from 'fleet-telematics-engine';
 import { z } from 'zod';
 import { isoDateTime, responseSchemas } from '../../../lib/openapi/response.js';
 

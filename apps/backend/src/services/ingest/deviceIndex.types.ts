@@ -1,5 +1,5 @@
 import type { TelemetryProvider } from '@prisma/client';
-import type { SensorDefinitions } from 'fleet-telematics-ingest';
+import type { SensorDefinitions } from 'fleet-telematics-engine';
 import type { SensorConfig } from '../../types/index.js';
 import type { ChannelRule } from '../sensors/unit/index.js';
 import type { DeviceFuel } from './deviceFuel.js';

@@ -3,10 +3,10 @@ import type {
   NormalizedMessage,
   SensorConfig,
   SensorDefinitions,
+  TelemetryMessage,
   Value,
-} from 'fleet-telematics-ingest';
-import { firstPresent, sensorReader } from 'fleet-telematics-ingest';
-import type { TelemetryMessage } from 'fleet-telematics-store';
+} from 'fleet-telematics-engine';
+import { firstPresent, sensorReader } from 'fleet-telematics-engine';
 import { readSensors, SENSOR_CHANNELS } from '../../../services/fleetStream/sensors.js';
 
 export interface NamedSensor {

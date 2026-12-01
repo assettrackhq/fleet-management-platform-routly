@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { RawMessage, TelemetryProvider } from 'fleet-telematics-ingest';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-engine';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NormalizedMessage } from '../../../types/index.js';
 

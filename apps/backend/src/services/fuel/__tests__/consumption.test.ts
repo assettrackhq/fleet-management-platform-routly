@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { FuelIdentBucket, TelemetryStats } from 'fleet-telematics-store';
+import type { FuelIdentBucket, TelemetryStats } from 'fleet-telematics-engine';
 import { describe, expect, it, vi } from 'vitest';
 import { fuelBucketRows, withFuelConsumed } from '../consumption.js';
 

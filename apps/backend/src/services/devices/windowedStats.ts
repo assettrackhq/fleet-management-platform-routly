@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { FuelIdentBucket, TelemetryStats } from 'fleet-telematics-store';
+import type { FuelIdentBucket, TelemetryStats } from 'fleet-telematics-engine';
 import { type IdentWindow, resolveIdentWindowsBulk } from './identWindows.js';
 
 /** Idents per telemetry round trip: every provider puts them into the query itself. */

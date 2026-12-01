@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { CommandError } from 'fleet-telematics-ingest';
+import { CommandError } from 'fleet-telematics-engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dispatchCommand } from '../DeviceCommandService.js';
 import { resetCommandSenders } from '../senders.js';

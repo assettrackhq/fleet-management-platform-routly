@@ -1,4 +1,4 @@
-import { IntervalEngine } from 'fleet-telematics-analytics';
+import { IntervalEngine } from 'fleet-telematics-engine';
 import { expect, it } from 'vitest';
 import { routlyContext } from '../../services/calculators/routlyContext.js';
 import { app, message, orgId, prisma, vehicleId } from './intervalEngine.fixture.js';

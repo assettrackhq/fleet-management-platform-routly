@@ -1,6 +1,6 @@
 import { resolveStateMode } from '@routly/shared';
-import type { BaseCalculator } from 'fleet-telematics-analytics';
-import { fuelCalculator, harshEventCalculator } from 'fleet-telematics-analytics';
+import type { BaseCalculator } from 'fleet-telematics-engine';
+import { fuelCalculator, harshEventCalculator } from 'fleet-telematics-engine';
 import { describe, expect, it } from 'vitest';
 import type { NormalizedMessage } from '../../../types/index.js';
 import type { MergedEventConfig } from '../../events/eventConfigTypes.js';

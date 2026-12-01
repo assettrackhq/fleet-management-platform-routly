@@ -1,4 +1,4 @@
-import { toSeverity } from 'fleet-telematics-analytics';
+import { toSeverity } from 'fleet-telematics-engine';
 import type { SeverityLevel } from '../../types/ecodriving.js';
 import type { ScoredEvent } from './EcoRollupFetch.js';
 

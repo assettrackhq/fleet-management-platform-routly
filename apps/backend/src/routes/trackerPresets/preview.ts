@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { RawMessage } from 'fleet-telematics-ingest';
-import { DEFAULT_SENSOR_CONFIG, normalizeFlespiMessage } from 'fleet-telematics-ingest';
+import type { RawMessage } from 'fleet-telematics-engine';
+import { DEFAULT_SENSOR_CONFIG, normalizeFlespiMessage } from 'fleet-telematics-engine';
 import { z } from 'zod';
 import { requestSchemas } from '../../lib/openapi/request.js';
 import { isoDateTime, responseSchemas } from '../../lib/openapi/response.js';

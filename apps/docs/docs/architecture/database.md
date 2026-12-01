@@ -163,7 +163,7 @@ It answers the vehicle-list stats, fleet health and fuel buckets without touchin
 
 What the rollup does not hold is anything that needs two points at once, because a materialised view sees one insert block, a few seconds of points:
 
-- **Refuels.** The litres burnt in a period are `max(0, opening - closing + refilled)`, one function in `fleet-telematics-analytics`. The store returns the opening and closing level; `services/fuel/consumption.ts` adds the volume of the `FUEL_FILL` events and is the only caller of that function. A day opens where the previous day closed and is floored at zero on its own, then devices are summed.
+- **Refuels.** The litres burnt in a period are `max(0, opening - closing + refilled)`, one function in `fleet-telematics-engine`. The store returns the opening and closing level; `services/fuel/consumption.ts` adds the volume of the `FUEL_FILL` events and is the only caller of that function. A day opens where the previous day closed and is floored at zero on its own, then devices are summed.
 - **Time.** No count of points stands in for a duration, because sampling is uneven now that every point is stored. Engine hours are the tracker's own counter, and moving and driving time come from trips in Postgres, not from telemetry.
 
 A retried batch is dropped at insert and, through `deduplicate_blocks_in_dependent_materialized_views`, by the view too. A redelivery in a different batch shape counts twice in the rollup until its raw rows merge; the rollup is not rebuilt from them.
@@ -178,7 +178,7 @@ This is the small-install backend. It has the same contract and semantics:
 - `latest_position` is upserted per batch;
 - `telemetry_hourly` is upserted per batch with `INSERT … ON CONFLICT DO UPDATE` and aggregate arithmetic.
 
-The fuel formula is defined once, in `fleet-telematics-analytics`, and both backends use it. One contract test suite runs against both backends.
+The fuel formula is defined once, in `fleet-telematics-engine`, and both backends use it. One contract test suite runs against both backends.
 
 ## Redis
 

@@ -7,7 +7,7 @@ import {
   type SensorType,
 } from '@routly/shared';
 import type { FastifyBaseLogger } from 'fastify';
-import type { TelemetryStore } from 'fleet-telematics-store';
+import type { TelemetryStore } from 'fleet-telematics-engine';
 import { sensorStatistics } from '../sensors/statistics/index.js';
 import type { ColumnDefinition, Report, ReportConfig } from './types.js';
 

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
-import { IntervalSweeper } from 'fleet-telematics-analytics';
+import { IntervalSweeper } from 'fleet-telematics-engine';
 import { routlyJobContext } from '../services/calculators/routlyContext.js';
 
 /**

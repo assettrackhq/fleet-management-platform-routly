@@ -1,19 +1,17 @@
 export type {
   CalculatorResult,
+  CalibrationPoint,
   EcoState,
   Event,
+  FlespiMessage,
   FuelState,
   HarshState,
   IdleState,
+  NormalizedMessage,
+  SensorConfig,
   SpeedState,
   TripEcoMetrics,
   TripState,
-} from 'fleet-telematics-analytics';
-export type {
-  CalibrationPoint,
-  FlespiMessage,
-  NormalizedMessage,
-  SensorConfig,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 export * from './common.js';
 export * from './ecodriving.js';

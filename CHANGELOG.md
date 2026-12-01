@@ -12,6 +12,13 @@ response is called out under **Changed** with what to do about it.
 
 ## [Unreleased]
 
+### Changed
+
+- The telemetry analytics, ingest adapters and storage now come from one external
+  library, [`fleet-telematics-engine`](https://github.com/assettrackhq/fleet-telematics-engine),
+  instead of the in-repo `fleet-telematics-analytics` and `fleet-telematics-store`
+  packages. Until it is on npm the backend links a sibling checkout of that repository.
+
 ## [0.2.0] — 2026-11-30
 
 The first release from the public repository. The repository was published as a

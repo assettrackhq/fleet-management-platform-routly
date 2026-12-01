@@ -4,7 +4,7 @@ import {
   IntervalEngine,
   type MessageContext,
   processMessagesBatch,
-} from 'fleet-telematics-analytics';
+} from 'fleet-telematics-engine';
 import type { ActiveDriverState } from '../../plugins/redis/types.js';
 import type { Event, NormalizedMessage } from '../../types/index.js';
 import { routlyContext } from '../calculators/routlyContext.js';

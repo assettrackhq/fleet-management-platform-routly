@@ -1,11 +1,11 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import type { SensorDefinitions } from 'fleet-telematics-ingest';
 import type {
   MessageQuery,
+  SensorDefinitions,
   SeriesBucket,
   SeriesSource,
   TelemetryMessage,
-} from 'fleet-telematics-store';
+} from 'fleet-telematics-engine';
 import { ZodError } from 'zod';
 import { AppError } from '../../../../plugins/errorHandler.js';
 import { requireManager, requireTenant } from '../../../../plugins/tenant.js';

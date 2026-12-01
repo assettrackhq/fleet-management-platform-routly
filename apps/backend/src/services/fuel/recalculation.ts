@@ -4,7 +4,7 @@ import {
   type FuelProfile,
   MIN_HISTORY,
   rowsToMessages,
-} from 'fleet-telematics-analytics';
+} from 'fleet-telematics-engine';
 import { AnalysisProfileService } from '../analysis-config/AnalysisProfileService.js';
 import { currentDeviceOf, deviceIdentitySelect, withDeviceIdentity } from '../devices/identity.js';
 import { type RecalcModule, RecalculationJob } from '../recalculation/RecalculationJob.js';

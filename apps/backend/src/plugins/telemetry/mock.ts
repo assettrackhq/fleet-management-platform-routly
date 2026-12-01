@@ -8,7 +8,7 @@ import {
   type TelemetryStore,
   type TrackOptions,
   type TrackPoint,
-} from 'fleet-telematics-store';
+} from 'fleet-telematics-engine';
 
 export function createMockTelemetryStore(): TelemetryStore {
   return {

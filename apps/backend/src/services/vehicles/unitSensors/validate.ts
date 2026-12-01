@@ -5,7 +5,7 @@ import {
   type SensorType,
   type UpdateSensorInput,
 } from '@routly/shared';
-import { compile } from 'fleet-telematics-ingest';
+import { compile } from 'fleet-telematics-engine';
 import { badRequest, conflict } from '../../../utils/httpErrors.js';
 
 /**

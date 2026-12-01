@@ -5,7 +5,7 @@ import {
   type SensorType,
 } from '@routly/shared';
 import type { FastifyInstance } from 'fastify';
-import type { StatWindow } from 'fleet-telematics-store';
+import type { StatWindow } from 'fleet-telematics-engine';
 import { identsAt } from '../../devices/identWindows.js';
 import { builtInSourceFor, statSourceFor } from './reading.js';
 import { sensorRowsByVehicle } from './units.js';

@@ -1,6 +1,6 @@
 import { parseTelemetryTimestamp } from '@routly/shared';
 import type { FastifyInstance } from 'fastify';
-import type { DeviceActivity } from 'fleet-telematics-store';
+import type { DeviceActivity } from 'fleet-telematics-engine';
 import { currentDeviceOf, deviceIdentitySelect, withDeviceIdentity } from '../devices/identity.js';
 
 /**

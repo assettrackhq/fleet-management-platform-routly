@@ -84,14 +84,14 @@ In integration tests, `expectQueryBudget(prisma, fn, max)` from `apps/backend/sr
 - `deploy/docker/clickhouse/migrations/`
 - `apps/backend/scripts/clickhouse-migrate.ts`, `apps/backend/src/plugins/redis/`
 - `apps/backend/scripts/db-perf-seed.ts`, `apps/backend/scripts/db-explain.ts`, `apps/backend/src/test/queryBudget.ts`
-- `packages/fleet-telematics-store/`, `apps/backend/src/services/retention.ts`
+- `fleet-telematics-engine/postgres` and `/clickhouse`, `apps/backend/src/services/retention.ts`
 
 ## Related
 
 - [Data model](../reference/data-model.md)
 - [Database migrations](../self-hosting/database-migrations.md)
 - [Data retention](../self-hosting/data-retention.md)
-- [Package: fleet-telematics-store](../packages/fleet-telematics-store.md)
+- [Package: fleet-telematics-engine](../packages/fleet-telematics-engine.md)
 
 The notification inbox is read in keyset pages (`limit`, `cursor`, `nextCursor`), newest first on `(created_at, id)`, served by `notification (user_id, created_at DESC)`; there is no total count.
 

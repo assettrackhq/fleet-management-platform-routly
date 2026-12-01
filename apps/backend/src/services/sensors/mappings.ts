@@ -6,7 +6,7 @@ import {
   sensorDefinitionsSchema,
   trackerTypeOf,
   type UnitSensorSource,
-} from 'fleet-telematics-ingest';
+} from 'fleet-telematics-engine';
 import { currentDeviceOf, withCurrentDevice } from '../devices/identity.js';
 import { SENSOR_ROW_SELECT } from './unit/select.js';
 import { invalidateSensorTypes } from './unitTypes.js';

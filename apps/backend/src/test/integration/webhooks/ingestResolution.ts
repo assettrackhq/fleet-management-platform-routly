@@ -1,4 +1,4 @@
-import { getProvider } from 'fleet-telematics-ingest';
+import { getProvider } from 'fleet-telematics-engine';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { getDeviceIndex } from '../../../services/ingest/deviceIndex.js';
 import { normalizeMessages } from '../../../services/ingest/processing.normalize.js';

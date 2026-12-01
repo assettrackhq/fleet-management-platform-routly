@@ -4,7 +4,7 @@
  * Gated on RUN_INTEGRATION_TESTS, like the other suites in this directory.
  */
 
-import { fuelConsumed } from 'fleet-telematics-analytics';
+import { fuelConsumed } from 'fleet-telematics-engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { at, point, postgresTelemetryFixture } from './telemetry-postgres.fixtures.js';
 

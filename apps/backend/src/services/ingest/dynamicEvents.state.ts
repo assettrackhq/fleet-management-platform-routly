@@ -1,6 +1,6 @@
 import { isCalculatorOwnedSlug } from '@routly/shared';
 import type { FastifyInstance } from 'fastify';
-import type { GeofenceData } from 'fleet-telematics-analytics';
+import type { GeofenceData } from 'fleet-telematics-engine';
 import { initialDurationState, initialGeofenceState } from '../events/evaluators/index.js';
 import type { DurationState, GeofenceState, MergedEventConfig } from '../events/types.js';
 import {

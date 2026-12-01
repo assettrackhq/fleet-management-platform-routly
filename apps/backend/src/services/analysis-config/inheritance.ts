@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { AnalysisProfileKind } from 'fleet-telematics-analytics';
+import type { AnalysisProfileKind } from 'fleet-telematics-engine';
 import {
   type AnalysisScope,
   effectiveFuelProfile,
@@ -8,7 +8,7 @@ import {
   type ProfileLayer,
   resolveProfile,
   type TripProfile,
-} from 'fleet-telematics-analytics';
+} from 'fleet-telematics-engine';
 import { ancestry, KIND_TO_DB, toLayer } from './AnalysisProfileService.js';
 
 /**
