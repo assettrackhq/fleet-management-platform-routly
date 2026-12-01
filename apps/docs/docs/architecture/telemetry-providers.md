@@ -69,8 +69,8 @@ An unconfigured provider rejects the request (500) rather than accepting it unau
 
 ## Source files
 
-- `apps/backend/src/services/telemetry-providers/types.ts`, `registry.ts`, `commands.ts`
-- `apps/backend/src/services/telemetry-providers/flespi/`, `traccar/`, `generic/`
+- [`fleet-telematics-engine/src/ingest/providers/types.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/providers/types.ts), `registry.ts`, `commands.ts`
+- [`fleet-telematics-engine/src/ingest/providers/flespi/`](https://github.com/assettrackhq/fleet-telematics-engine/tree/main/packages/fleet-telematics-engine/src/ingest/providers/flespi), `traccar/`, `generic/`
 - `apps/backend/src/routes/webhook/index.ts`, `apps/backend/.env.example`
 
 ## Related

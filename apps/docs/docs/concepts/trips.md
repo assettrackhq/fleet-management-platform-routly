@@ -33,8 +33,8 @@ A recalculation (`POST /v1/trips/recalculate`, or the recalculation job) replays
 
 ## Source files
 
-- `apps/backend/src/services/calculators/TripCalculator.ts`: detection state machine
-- `apps/backend/src/services/analysis-config/defaults.ts`: `TripProfile` defaults
+- [`fleet-telematics-engine/src/analytics/calculators/TripCalculator.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/TripCalculator.ts): detection state machine
+- [`fleet-telematics-engine/src/analytics/analysis-config/defaults.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/analysis-config/defaults.ts): `TripProfile` defaults
 - `apps/backend/src/routes/trips/`: list, detail, update, expenses, geocode, export
 - `apps/backend/prisma/schema.prisma`: `Activity`, `TripDetail`, `TripExpense`, enums `TripType`, `ExpenseType`
 - `apps/backend/src/routes/vehicles/track.ts`: track points for drawing a route

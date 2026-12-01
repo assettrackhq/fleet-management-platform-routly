@@ -46,7 +46,7 @@ Zone sets are cached per organisation (`GeofenceConfigLoader`) and reloaded on c
 
 - `apps/backend/prisma/schema.prisma`: `Geofence`, `GeofenceGroup`, `GeofenceEvent`, enums `GeofenceType`, `GeofenceCategory`, `GeofenceEventType`
 - `apps/backend/src/routes/geofences/`: CRUD, groups, events, check-point
-- `apps/backend/src/services/calculators/GeofenceCalculator.ts`: transitions and dwell
+- [`fleet-telematics-engine/src/analytics/calculators/GeofenceCalculator.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/GeofenceCalculator.ts): transitions and dwell
 - `apps/backend/src/services/calculators/GeofenceConfigLoader.ts`: cached zone set per organisation
 - `fleet-telematics-engine` (`src/analytics/geometry.ts` in its repository): haversine, point in polygon and circle
 

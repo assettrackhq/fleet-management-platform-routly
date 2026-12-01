@@ -46,11 +46,11 @@ A parse failure raises `ExpressionError`. The API returns the error with the pos
 
 ## Source files
 
-- `apps/backend/src/services/expressions/tokenize.ts`: tokens
-- `apps/backend/src/services/expressions/parse.ts`: grammar and `ExpressionError`
-- `apps/backend/src/services/expressions/evaluate.ts`: tree walker, null propagation, `EvalContext`
-- `apps/backend/src/services/expressions/contexts.ts`: selector and mapping contexts, built-in functions
-- `apps/backend/src/services/expressions/index.ts`: `compile`, `expressionSchema`
+- [`fleet-telematics-engine/src/ingest/expressions/tokenize.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/expressions/tokenize.ts): tokens
+- [`fleet-telematics-engine/src/ingest/expressions/parse.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/expressions/parse.ts): grammar and `ExpressionError`
+- [`fleet-telematics-engine/src/ingest/expressions/evaluate.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/expressions/evaluate.ts): tree walker, null propagation, `EvalContext`
+- [`fleet-telematics-engine/src/ingest/expressions/contexts.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/expressions/contexts.ts): selector and mapping contexts, built-in functions
+- [`fleet-telematics-engine/src/ingest/expressions/index.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/ingest/expressions/index.ts): `compile`, `expressionSchema`
 - `apps/backend/src/services/events/evaluators/expression.ts`: `EXPRESSION` trigger type
 
 ## Related

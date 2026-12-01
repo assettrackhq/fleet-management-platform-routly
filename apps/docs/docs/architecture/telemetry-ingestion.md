@@ -57,9 +57,9 @@ Raw points are kept 90 days. `deploy/docker/clickhouse/migrations/0001_baseline.
 
 - `apps/backend/src/routes/webhook/` (auth, parsing, reply), `apps/backend/src/services/ingest/` (the pipeline), `apps/backend/src/services/webhookWorker.ts`
 - `apps/backend/src/plugins/webhookBuffer/`, `apps/backend/src/services/webhookBuffer/`
-- `apps/backend/src/services/telemetry-providers/`, `apps/backend/src/services/normalizer/`
-- `apps/backend/src/plugins/telemetry/messageRow.ts`
-- `apps/backend/src/services/calculators/pipeline.ts`, `apps/backend/src/plugins/ingestHealth.ts`
+- `apps/backend/src/services/telemetry-providers/`, [`fleet-telematics-engine/src/ingest/normalizer/`](https://github.com/assettrackhq/fleet-telematics-engine/tree/main/packages/fleet-telematics-engine/src/ingest/normalizer)
+- [`fleet-telematics-engine/src/store/messageRow.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/store/messageRow.ts)
+- [`fleet-telematics-engine/src/analytics/calculators/pipeline.ts`](https://github.com/assettrackhq/fleet-telematics-engine/blob/main/packages/fleet-telematics-engine/src/analytics/calculators/pipeline.ts), `apps/backend/src/plugins/ingestHealth.ts`
 - `deploy/docker/clickhouse/migrations/0001_baseline.sql`
 
 ## Related
