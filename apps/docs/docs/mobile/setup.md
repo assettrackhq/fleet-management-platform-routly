@@ -62,7 +62,6 @@ Run `pod install` with `LANG=en_US.UTF-8`, or the install fails with an encoding
 
 ## Source files
 
-- `apps/mobile/docs/SETUP.md`
 - `apps/mobile/.env.example`
 - `apps/mobile/.env.production`
 - `apps/mobile/package.json`
@@ -70,7 +69,6 @@ Run `pod install` with `LANG=en_US.UTF-8`, or the install fails with an encoding
 - `apps/mobile/babel.config.js`
 - `apps/mobile/metro.config.js`
 - `apps/mobile/tailwind.config.js`
-- `apps/mobile/docs/API.md`
 
 ## Related
 

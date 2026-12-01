@@ -16,7 +16,7 @@ module.exports = {
        * FleetSight's palette, as the web app has it in `@routly/tokens`, in
        * the shades a native app needs — React Native has no custom properties
        * and no theme swap, so a role is a pair of classes, `bg-white
-       * dark:bg-surface-850`, rather than one token. `docs/DESIGN.md` has the
+       * dark:bg-surface-850`, rather than one token. `apps/docs/docs/mobile/design.md` has the
        * role table; `src/design/colors.ts` holds the same values for the props
        * that take a colour rather than a class.
        *

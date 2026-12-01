@@ -68,8 +68,9 @@ repository yet.
 
 ## Against duplication
 
-`apps/mobile/`, `packages/`, `development/` and `self-hosting/` condense what already
-lives in `apps/mobile/docs/`, `packages/*/README.md`, `.github/CONTRIBUTING.md` and
+`mobile/` is the only copy of the mobile docs. `packages/`, `development/` and
+`self-hosting/` condense what already
+lives in `packages/*/README.md`, `.github/CONTRIBUTING.md` and
 `docs/deployment.md` — never copy it. State a fact once where it belongs and link
 everywhere else.
 

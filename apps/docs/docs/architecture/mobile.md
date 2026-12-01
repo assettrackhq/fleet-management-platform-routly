@@ -14,7 +14,7 @@ The API response types come from the generated `@routly/sdk` contract. `@routly/
 
 ## What it shares and what it does not
 
-It shares `@routly/shared`, `@routly/mocks` and `@routly/tokens` output. It does not share Tailwind or `@routly/ui`: styling is NativeWind with its own palette and radius scale in `apps/mobile/src/design/` (React Native has no CSS custom properties or theme swap). The rules that carry over from web: the file-size limit, the naming conventions, and UI strings in `i18n/` rather than in components. Deliberately absent: the KPI board, vehicle management and the admin section stay on the web (`apps/mobile/docs/SCREENS.md`).
+It shares `@routly/shared`, `@routly/mocks` and `@routly/tokens` output. It does not share Tailwind or `@routly/ui`: styling is NativeWind with its own palette and radius scale in `apps/mobile/src/design/` (React Native has no CSS custom properties or theme swap). The rules that carry over from web: the file-size limit, the naming conventions, and UI strings in `i18n/` rather than in components. Deliberately absent: the KPI board, vehicle management and the admin section stay on the web (`apps/docs/docs/mobile/screens.md`).
 
 ## Data and offline
 
@@ -30,7 +30,7 @@ The transports in `apps/mobile/src/api/` are hand-written string literals, which
 
 ## Source files
 
-- `apps/mobile/docs/ARCHITECTURE.md`, `apps/mobile/docs/SCREENS.md`, `apps/mobile/app/`
+- `apps/mobile/app/`
 - `apps/mobile/src/api/`, `apps/mobile/src/hooks/`, `apps/mobile/src/stores/settingsStore.ts`
 - `apps/mobile/src/lib/queryPersister.ts`, `apps/mobile/src/lib/polling.ts`, `apps/mobile/src/lib/auth.ts`
 - `apps/mobile/src/design/`, `apps/mobile/src/mocks/`, `apps/mobile/app.json`, `scripts/check-endpoints.mjs`
