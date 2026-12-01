@@ -209,6 +209,9 @@ importers:
       fleet-telematics-analytics:
         specifier: link:../../../fleet-telematics-engine/packages/fleet-telematics-analytics
         version: link:../../../fleet-telematics-engine/packages/fleet-telematics-analytics
+      fleet-telematics-ingest:
+        specifier: link:../../../fleet-telematics-engine/packages/fleet-telematics-ingest
+        version: link:../../../fleet-telematics-engine/packages/fleet-telematics-ingest
       fleet-telematics-store:
         specifier: link:../../../fleet-telematics-engine/packages/fleet-telematics-store
         version: link:../../../fleet-telematics-engine/packages/fleet-telematics-store

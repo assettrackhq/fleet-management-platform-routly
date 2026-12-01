@@ -1,5 +1,5 @@
+import { expressionSchema } from 'fleet-telematics-ingest';
 import { z } from 'zod';
-import { expressionSchema } from '../../expressions/index.js';
 import { counterSchema } from './schemaCounters.js';
 import { scoringSchema } from './schemaScoring.js';
 

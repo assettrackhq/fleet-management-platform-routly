@@ -1,5 +1,5 @@
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { SensorDefinitions } from '../../sensors/definitions.js';
 import { CounterAccumulator } from './counters.js';
 import { closeInterval, selectTier } from './intervalClose.js';
 import type { CalculatorState, ClosedInterval, RunnerResult } from './runnerTypes.js';

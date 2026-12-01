@@ -1,6 +1,6 @@
 import type { ExpressionTriggerConfig } from '@routly/shared';
+import { type CompiledExpression, compile, type Value } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import { type CompiledExpression, compile, type Value } from '../../expressions/index.js';
 import type { TriggerEvaluationResult } from '../types.js';
 import { getParameterValue } from './utils.js';
 

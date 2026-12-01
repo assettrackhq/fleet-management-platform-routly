@@ -1,7 +1,7 @@
 import { isPointInGeofence } from 'fleet-telematics-analytics';
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
+import { sensorReader } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { SensorDefinitions } from '../../sensors/definitions.js';
-import { sensorReader } from '../../sensors/index.js';
 import type { CalculatorState } from './runner.js';
 import type { Partition } from './schema.js';
 import type { GeofenceShape } from './selectors.js';

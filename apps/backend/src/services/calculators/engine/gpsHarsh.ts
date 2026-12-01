@@ -1,5 +1,5 @@
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import type { SensorDefinitions } from '../../sensors/definitions.js';
 import { selectTier } from './runner.js';
 import type { Scoring } from './schema.js';
 

@@ -1,6 +1,6 @@
 import { haversineDistance } from 'fleet-telematics-analytics';
+import { sensorReader } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import { sensorReader } from '../../sensors/index.js';
 import { encodePolyline } from './polyline.js';
 import type { Counter } from './schema.js';
 

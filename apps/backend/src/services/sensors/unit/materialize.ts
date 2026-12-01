@@ -1,8 +1,12 @@
 import type { Prisma } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
+import type { SensorDraft } from 'fleet-telematics-ingest';
+import {
+  planMappingSensors,
+  resolveUnitSensors,
+  type UnitSensorSource,
+} from 'fleet-telematics-ingest';
 import { invalidateMappings, loadMappingLadder, sharedDefinitionsFor } from '../mappings.js';
-import { planMappingSensors, resolveUnitSensors, type UnitSensorSource } from './resolve.js';
-import type { SensorDraft } from './types.js';
 
 type UnitVehicle = { id: string; organizationId: string; ownSensors: boolean } & UnitSensorSource;
 

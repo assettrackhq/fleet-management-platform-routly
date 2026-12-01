@@ -1,5 +1,5 @@
+import { NormalizerService } from 'fleet-telematics-ingest';
 import { describe, expect, it } from 'vitest';
-import { NormalizerService } from '../normalizer.js';
 
 describe('NormalizerService', () => {
   it('converts speed from m/s to km/h for queclink devices', () => {

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { badRequest } from '../../utils/httpErrors.js';
-import { listChannels, listDevices } from '../telemetry-providers/flespi/registry.js';
+import { listChannels, listDevices } from '../telemetry-providers/flespiApi.js';
 import { upsertChannels, upsertDevices } from './syncWrite.js';
 import { resolveToken } from './tree.js';
 

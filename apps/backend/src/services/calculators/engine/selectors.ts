@@ -1,7 +1,6 @@
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
+import { type CompiledExpression, compile, sensorContext } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../../types/index.js';
-import { type CompiledExpression, compile } from '../../expressions/index.js';
-import type { SensorDefinitions } from '../../sensors/definitions.js';
-import { sensorContext } from '../../sensors/index.js';
 import { geofencesContaining } from './partitions.js';
 import type { Selector } from './schema.js';
 

@@ -1,9 +1,9 @@
 import { CHANNEL_NAMES, isFuelTankSensor } from '@routly/shared';
 import type { FastifyInstance } from 'fastify';
+import type { SensorDefinitions } from 'fleet-telematics-ingest';
+import { planMappingSensors, sensorReader } from 'fleet-telematics-ingest';
 import type { NormalizedMessage } from '../../types/index.js';
 import { effectiveFuelProfile, type FuelProfile } from '../analysis-config/index.js';
-import type { SensorDefinitions } from '../sensors/definitions.js';
-import { sensorReader } from '../sensors/index.js';
 import { loadMappingLadder, sharedDefinitionsFor } from '../sensors/mappings.js';
 import {
   channelOf,
@@ -13,7 +13,6 @@ import {
   resolveUnitSensors,
   type SensorRow,
 } from '../sensors/unit/index.js';
-import { planMappingSensors } from '../sensors/unit/resolve.js';
 import { configuredProfiles } from './deviceProfiles.js';
 
 /**

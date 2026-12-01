@@ -14,7 +14,7 @@ import {
   saveCredential,
 } from '../../../services/partners/credential.js';
 import { loadPartner, resolveToken } from '../../../services/partners/tree.js';
-import { checkToken } from '../../../services/telemetry-providers/flespi/registry.js';
+import { checkToken } from '../../../services/telemetry-providers/flespiApi.js';
 import { notFound, serviceUnavailable } from '../../../utils/httpErrors.js';
 import { setCredentialResponses, testCredentialResponses } from './responses.js';
 import { partnerIdParam, setCredentialSchema } from './schemas.js';

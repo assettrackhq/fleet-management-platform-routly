@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify';
+import type { RawMessage, TelemetryProvider } from 'fleet-telematics-ingest';
+import { normalizerService } from 'fleet-telematics-ingest';
 import { config as envConfig } from '../../config/env.js';
 import type { NormalizedMessage } from '../../types/index.js';
 import type { MessageContext } from '../calculators/index.js';
-import { normalizerService } from '../normalizer.js';
 import { applyChannelRules } from '../sensors/unit/index.js';
-import type { RawMessage, TelemetryProvider } from '../telemetry-providers/types.js';
 import { sumFuelTanks } from './deviceFuel.js';
 import { readTripSignals } from './deviceTrip.js';
 import type { DeviceIndexEntry } from './index.js';

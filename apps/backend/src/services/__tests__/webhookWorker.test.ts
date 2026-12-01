@@ -1,13 +1,9 @@
 import { TelemetryProvider as ProviderId } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
+import type { DeviceLookupKey, RawMessage, TelemetryProvider } from 'fleet-telematics-ingest';
+import { registerProvider } from 'fleet-telematics-ingest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { WebhookBufferConfig } from '../../plugins/webhookBuffer/types.js';
-import { registerProvider } from '../telemetry-providers/index.js';
-import type {
-  DeviceLookupKey,
-  RawMessage,
-  TelemetryProvider,
-} from '../telemetry-providers/types.js';
 import { FakeStreamRedis } from '../webhookBuffer/__tests__/fakeStreamRedis.js';
 import { BufferQueue } from '../webhookBuffer/bufferQueue.js';
 import { type PipelineRunner, WebhookWorker } from '../webhookWorker.js';

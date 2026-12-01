@@ -1,10 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { RawMessage } from 'fleet-telematics-ingest';
+import { DEFAULT_SENSOR_CONFIG, normalizeFlespiMessage } from 'fleet-telematics-ingest';
 import { z } from 'zod';
-import { DEFAULT_SENSOR_CONFIG } from '../../constants/trackerPresets.js';
 import { requestSchemas } from '../../lib/openapi/request.js';
 import { isoDateTime, responseSchemas } from '../../lib/openapi/response.js';
-import { normalizeFlespiMessage } from '../../services/telemetry-providers/flespi/normalizer.js';
-import type { RawMessage } from '../../services/telemetry-providers/types.js';
 import type { SensorConfig } from '../../types/index.js';
 
 /**

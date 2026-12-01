@@ -1,6 +1,5 @@
+import { DEFAULT_SENSOR_CONFIG, normalizeFlespiMessage } from 'fleet-telematics-ingest';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SENSOR_CONFIG } from '../../constants/trackerPresets.js';
-import { normalizeFlespiMessage } from '../../services/telemetry-providers/flespi/normalizer.js';
 
 /**
  * Regression: a vehicle with no sensor mapping was handed `{}`, and the
