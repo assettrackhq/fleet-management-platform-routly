@@ -26,11 +26,11 @@ One `FLESPI_TOKEN` covers the deployment; fleets sold through integrators store 
 
 ## Traccar
 
-In Traccar, set `forward.url` to `https://your-domain.com/api/webhook/traccar` and `forward.header` to `x-webhook-secret: <your TRACCAR_WEBHOOK_SECRET>`. Rarely-changed tuning lives in `TRACCAR_TIME_SOURCE` (`fixTime` default), `TRACCAR_MILEAGE_SOURCE` (`totalDistance` default) and `TRACCAR_SPEED_UNIT` (`knots` default).
+In Traccar's `traccar.xml`, set `forward.type` to `json` (Traccar's default, `url`, sends query parameters Routly does not read), `forward.url` to `https://your-domain.com/api/webhook/traccar` and `forward.header` to `x-webhook-secret: <your TRACCAR_WEBHOOK_SECRET>`. Rarely-changed tuning lives in `TRACCAR_TIME_SOURCE` (`fixTime` default), `TRACCAR_MILEAGE_SOURCE` (`totalDistance` default) and `TRACCAR_SPEED_UNIT` (`knots` default).
 
 ## Generic HTTP
 
-Set `GENERIC_WEBHOOK_SECRET` and optionally `GENERIC_PROVIDER_FIELD_MAPPING`, a JSON object of dot-notation paths (default maps `timestamp`, `latitude`, `longitude` from `ts`, `lat`, `lon`). The body accepts an array of messages, a `{ "messages": [...] }` wrapper, or a single message object. Authentication is the same `x-webhook-secret` header; without the secret the endpoint answers 500 in production rather than accepting unauthenticated.
+Set `GENERIC_WEBHOOK_SECRET` and optionally `GENERIC_PROVIDER_FIELD_MAPPING`, a JSON object of dot-notation paths. Unset, each message is read from `ident`, `timestamp` (ISO 8601 or epoch seconds), `latitude` and `longitude`; a mapping such as `{"timestamp":"ts","latitude":"lat","longitude":"lon"}` renames them. The body accepts an array of messages, a `{ "messages": [...] }` wrapper, or a single message object. Authentication is the same `x-webhook-secret` header; without the secret the endpoint answers 500 in production rather than accepting unauthenticated.
 
 ## Registering vehicles
 
