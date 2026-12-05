@@ -26,7 +26,7 @@ One `FLESPI_TOKEN` covers the deployment; fleets sold through integrators store 
 
 ## Traccar
 
-In Traccar, set `forward.url` to `https://your-domain.com/api/webhook/traccar` and `forward.header` to `x-webhook-secret: <your TRACCAR_WEBHOOK_SECRET>`. Rarely-changed tuning lives in `TRACCAR_TIME_SOURCE` (`fixTime` default), `TRACCAR_MILEAGE_SOURCE` (`totalDistance` default) and `TRACCAR_SPEED_UNIT` (`knots` default).
+In Traccar's `traccar.xml`, set `forward.type` to `json` (Traccar's default, `url`, sends query parameters Routly does not read), `forward.url` to `https://your-domain.com/api/webhook/traccar` and `forward.header` to `x-webhook-secret: <your TRACCAR_WEBHOOK_SECRET>`. Rarely-changed tuning lives in `TRACCAR_TIME_SOURCE` (`fixTime` default), `TRACCAR_MILEAGE_SOURCE` (`totalDistance` default) and `TRACCAR_SPEED_UNIT` (`knots` default).
 
 ## Generic HTTP
 
