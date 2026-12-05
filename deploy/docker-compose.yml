@@ -93,6 +93,12 @@ services:
       # 503 and nothing else is affected — openssl rand -hex 32.
       - SECRETS_MASTER_KEY=${SECRETS_MASTER_KEY:-}
       - FLESPI_TOKEN=${FLESPI_TOKEN:-}
+      # Each ingest webhook rejects every request while its secret is unset
+      # (500 "Webhook secret not configured"), so these have to reach the container.
+      - FLESPI_WEBHOOK_SECRET=${FLESPI_WEBHOOK_SECRET:-}
+      - TRACCAR_WEBHOOK_SECRET=${TRACCAR_WEBHOOK_SECRET:-}
+      - GENERIC_WEBHOOK_SECRET=${GENERIC_WEBHOOK_SECRET:-}
+      - GENERIC_PROVIDER_FIELD_MAPPING=${GENERIC_PROVIDER_FIELD_MAPPING:-}
       - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost,http://frontend:3000}
       # Unset by default: nginx refuses /api/metrics and this port is not
       # published, so the endpoint is already unreachable from outside.
