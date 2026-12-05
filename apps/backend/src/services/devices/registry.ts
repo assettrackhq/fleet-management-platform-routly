@@ -1,7 +1,7 @@
 import type { Device, Prisma } from '@prisma/client';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { assignDevice, unassignDevice } from '../../../scripts/lib/deviceAssignments.js';
 import { resolveVehicleScope, toVehicleIdFilter } from '../../lib/rbac/index.js';
-import { assignDevice, unassignDevice } from './assignments.js';
 import type { PropertyDef } from './propertySchema.js';
 import { PASSWORD_KEY, writeDeviceSecret } from './secrets.js';
 

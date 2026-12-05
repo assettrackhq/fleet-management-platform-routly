@@ -21,8 +21,8 @@
  */
 
 import { createScriptPrismaClient } from '../prisma/client.js';
-import { setVehicleIdent } from '../src/services/devices/assignments.js';
 import { withDeviceWhere } from '../src/services/devices/identity.js';
+import { setVehicleIdent } from './lib/deviceAssignments.js';
 import { vehiclesWithoutIdent } from './lib/queries.js';
 import { flagValue, hasFlag, resolveOrganization } from './lib/scriptCli.js';
 

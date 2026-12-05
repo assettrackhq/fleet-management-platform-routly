@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { placeholderFor, plateFor, VEHICLE_MODELS } from '../fleetPlaceholders.js';
+import {
+  placeholderFor,
+  plateFor,
+  VEHICLE_MODELS,
+} from '../../../scripts/lib/fleetPlaceholders.js';
 
 /**
  * These stand in for registration data the system does not have. Two properties
