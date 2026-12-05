@@ -81,6 +81,13 @@ recorded here because they shape how the tree is installed.
   The fix is 4.6.6 and every zod 4 in the tree is pinned to it by an override. The one
   zod 3 left is `@expo/cli` 57, which validates the developer's own app config with the
   zod 3 API, so forcing it onto 4 would break the CLI. Expo 58 drops it.
+- **`glob` 7 — absolute `ignore` pattern bypassed when the root path contains braces
+  ([GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)), moderate.**
+  Fixed in 14.0.6, and every glob 11, 13 and 14 in the tree resolves to 14. The one glob 7
+  left is `exceljs` > `archiver` > `zip-stream` > `archiver-utils`, whose `file.expand`
+  helper calls `glob.sync`. glob 7 has no fixed release and its API differs from 14, so
+  an override would break `archiver-utils`; `exceljs` only appends in-memory buffers to
+  the archive and never expands a glob.
 
 Advisories that cannot be fixed are listed in `pnpm.auditConfig.ignoreGhsas` by advisory
 ID rather than by package, so a new advisory against the same package still fails the
