@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { assignDevice } from '../devices/assignments.js';
+import { assignDevice } from '../../../scripts/lib/deviceAssignments.js';
 import { deviceIdentitySelect, withDeviceIdentity } from '../devices/identity.js';
 import { deviceSelect, presentPoolDevice } from './selects.js';
 

@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
-import { placeholderFor } from '../../lib/fleetPlaceholders.js';
+import { attachNewDevice } from '../../../scripts/lib/deviceAssignments.js';
+import { placeholderFor } from '../../../scripts/lib/fleetPlaceholders.js';
 import { conflict } from '../../utils/httpErrors.js';
-import { attachNewDevice } from '../devices/assignments.js';
 
 const DEFAULT_SPEED_LIMIT_KMH = 90;
 

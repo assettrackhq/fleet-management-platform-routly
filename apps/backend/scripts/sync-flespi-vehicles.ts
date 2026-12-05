@@ -1,6 +1,6 @@
 import { createScriptPrismaClient } from '../prisma/client.js';
-import { attachNewDevice, setVehicleIdent } from '../src/services/devices/assignments.js';
 import { currentDeviceOf, withDeviceWhere } from '../src/services/devices/identity.js';
+import { attachNewDevice, setVehicleIdent } from './lib/deviceAssignments.js';
 
 const prisma = createScriptPrismaClient();
 

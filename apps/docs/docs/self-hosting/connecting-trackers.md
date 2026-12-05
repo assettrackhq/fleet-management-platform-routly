@@ -37,7 +37,12 @@ Set `GENERIC_WEBHOOK_SECRET` and optionally `GENERIC_PROVIDER_FIELD_MAPPING`, a 
 A point is keyed by `ident` (usually the IMEI). If no vehicle carries that ident, the point is stored but no calculator runs on it. Three ways to close the gap:
 
 - Create the vehicle in the app with the device's IMEI as its `ident`. A mismatch here is the most common reason a connected device never appears.
-- Run `npx tsx scripts/register-devices.ts --org=<slug> --apply`: creates vehicles for unclaimed devices (dry run without `--apply`).
+- Run the registration script inside the backend container. It creates a placeholder vehicle for every tracker that reported in the last 30 days (`--days=<n>` to change) and has no device record, reading whichever store `TELEMETRY_BACKEND` selects. Without `--apply` it is a dry run; `--org` may be left out when the install has one organisation.
+
+  ```bash
+  docker compose -f deploy/docker-compose.yml exec backend npx tsx scripts/register-devices.ts --org=<slug> --apply
+  ```
+
 - Allocate the device to a customer through a partner in the admin console.
 
 ## Verify

@@ -1,9 +1,3 @@
-import { attachNewDevice } from '../src/services/devices/assignments.js';
-import {
-  currentDeviceOf,
-  deviceIdentitySelect,
-  withDeviceIdentity,
-} from '../src/services/devices/identity.js';
 /**
  * Register the trackers that are reporting telemetry but have no vehicle.
  *
@@ -32,75 +26,86 @@ import {
  * fire.
  */
 
-import { placeholderFor } from '../src/lib/fleetPlaceholders.js';
-import { createPrismaClient } from '../src/lib/prismaClient.js';
-import { createClickhouseClient } from '../src/plugins/clickhouse/client.js';
+import { createClient } from '@clickhouse/client';
+import type { TelemetryStore } from 'fleet-telematics-engine';
+import { createClickhouseTelemetryStore } from 'fleet-telematics-engine/clickhouse';
+import { createPostgresTelemetryStore } from 'fleet-telematics-engine/postgres';
+import { createScriptPrismaClient } from '../prisma/client.js';
+import { attachNewDevice } from './lib/deviceAssignments.js';
+import { placeholderFor } from './lib/fleetPlaceholders.js';
 import { flagValue, hasFlag, positiveInteger, resolveOrganization } from './lib/scriptCli.js';
 
 const APPLY = hasFlag(process.argv, 'apply');
 const RENAME = hasFlag(process.argv, 'rename');
-// Interpolated into the ClickHouse query below, so it is checked here rather
-// than arriving there as `INTERVAL NaN DAY`.
 const DAYS = positiveInteger(flagValue(process.argv, 'days'), 30, '--days');
 
 /** Refuse to mass-create beyond this without a deliberate override. */
 const SANITY_LIMIT = 500;
 
-const prisma = createPrismaClient();
-const clickhouse = createClickhouseClient({
-  url: process.env.CLICKHOUSE_URL,
-  host: process.env.CLICKHOUSE_HOST || 'localhost',
-  port: parseInt(process.env.CLICKHOUSE_PORT || '8123', 10),
-  username: process.env.CLICKHOUSE_USER || 'default',
-  password: process.env.CLICKHOUSE_PASSWORD || '',
-  database: process.env.CLICKHOUSE_DATABASE || 'routly',
-});
+const prisma = createScriptPrismaClient();
 
-/** Trackers that have reported in the window, busiest first. */
-async function reportingIdents(): Promise<
-  Array<{ ident: string; rows: number; lastSeen: string }>
-> {
-  const result = await clickhouse.query({
-    query: `
-      SELECT ident, count() AS rows, max(timestamp) AS lastSeen
-      FROM telemetry
-      WHERE timestamp > now() - INTERVAL ${DAYS} DAY AND ident != ''
-      GROUP BY ident
-      ORDER BY rows DESC`,
-    format: 'JSONEachRow',
-  });
-  return result.json();
-}
+// Same selection rule as the server's telemetry plugin: only an exact
+// `postgres` picks Postgres, anything else is ClickHouse.
+const clickhouse =
+  process.env.TELEMETRY_BACKEND === 'postgres'
+    ? null
+    : createClient({
+        url:
+          process.env.CLICKHOUSE_URL ||
+          `http://${process.env.CLICKHOUSE_HOST || 'localhost'}:${process.env.CLICKHOUSE_PORT || '8123'}`,
+        username: process.env.CLICKHOUSE_USER || 'default',
+        password: process.env.CLICKHOUSE_PASSWORD || '',
+        database: process.env.CLICKHOUSE_DATABASE || 'routly',
+      });
+
+const telemetry: TelemetryStore = clickhouse
+  ? createClickhouseTelemetryStore({ client: clickhouse })
+  : createPostgresTelemetryStore({
+      sql: { query: (text, params) => prisma.$queryRawUnsafe(text, ...params) },
+    });
 
 async function main() {
   const org = await resolveOrganization(prisma, flagValue(process.argv, 'org'));
   console.log(`Organization: ${org.name} (${org.slug})`);
 
-  const [devices, vehicles, group] = await Promise.all([
-    reportingIdents(),
+  // A device row is global (its ident is unique across organisations), so a
+  // tracker registered anywhere, or parked in a partner pool, is not this
+  // script's to claim.
+  const registered = await prisma.device
+    .findMany({ where: { ident: { not: null } }, select: { ident: true } })
+    .then((rows) => rows.map((row) => row.ident as string));
+
+  const [missing, vehicles, group] = await Promise.all([
+    telemetry.getDeviceActivity(DAYS, { excluding: registered }),
     prisma.vehicle
       .findMany({
         where: { organizationId: org.id },
         select: {
           id: true,
-          ...currentDeviceOf(deviceIdentitySelect.select),
           name: true,
           plateNumber: true,
           organizationId: true,
+          deviceAssignments: {
+            where: { endedAt: null },
+            take: 1,
+            select: { device: { select: { ident: true } } },
+          },
         },
       })
-      .then((rows) => rows.map(withDeviceIdentity)),
+      .then((rows) =>
+        rows.map(({ deviceAssignments, ...vehicle }) => ({
+          ...vehicle,
+          ident: deviceAssignments[0]?.device.ident ?? null,
+        }))
+      ),
     prisma.group.findFirst({
       where: { name: 'Fleet', organizationId: org.id },
       select: { id: true },
     }),
   ]);
 
-  const known = new Set(vehicles.map((v) => v.ident).filter(Boolean) as string[]);
-  const missing = devices.filter((d) => !known.has(d.ident));
-
   console.log(
-    `${devices.length} trackers reporting in the last ${DAYS} days, ${known.size} already registered, ${missing.length} to create.`
+    `${missing.length} unregistered trackers reporting in the last ${DAYS} days (${registered.length} devices already registered).`
   );
 
   if (missing.length > SANITY_LIMIT) {
@@ -173,5 +178,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
-    await clickhouse.close();
+    await clickhouse?.close();
   });

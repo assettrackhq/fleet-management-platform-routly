@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { assignDevice } from '../../src/services/devices/assignments.js';
+import { assignDevice } from '../../scripts/lib/deviceAssignments.js';
 import type { DEMO_FLEET_DRIVERS, DEMO_FLEET_VEHICLES } from './organizations.js';
 import { DEMO_FLEET_GROUPS } from './organizations.js';
 
